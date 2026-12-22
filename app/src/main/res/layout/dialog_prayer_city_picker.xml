@@ -40,8 +40,7 @@
             android:maxLines="1"
             android:paddingHorizontal="20dp"
             android:paddingVertical="14dp"
-            android:textColor="?attr/primaryColor"
-            android:textColorHint="?attr/primaryColorTrans50" />
+            android:textColor="?attr/primaryColor" />
 
         <ListView
             android:id="@+id/cityList"

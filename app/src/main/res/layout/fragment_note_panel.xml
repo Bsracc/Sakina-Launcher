@@ -331,8 +331,7 @@
                 android:paddingTop="0dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="0dp"
-                android:textAlignment="viewStart"
-                android:textColorHint="?attr/primaryColorTrans50" />
+                android:textAlignment="viewStart" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/send"
