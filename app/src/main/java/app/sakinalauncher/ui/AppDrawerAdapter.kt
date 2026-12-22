@@ -410,6 +410,12 @@ class AppDrawerAdapter(
             mindfulCheckBg.isVisible = inMindfulPicker
             mindfulCheckBg.isSelected = isMindfulApp
             mindfulCheckGlyph.isVisible = isMindfulApp
+            // Only the picker puts a filled circle behind the check.
+            mindfulCheckGlyph.setColorFilter(
+                root.context.getColorFromAttr(
+                    if (inMindfulPicker) R.attr.primaryInverseColor else R.attr.primaryColor
+                )
+            )
             mindfulCheck.contentDescription = when {
                 isMindfulApp -> root.context.getString(R.string.mindful_badge_desc)
                 inMindfulPicker -> root.context.getString(R.string.mindful_not_selected_desc)
