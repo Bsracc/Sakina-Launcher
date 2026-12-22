@@ -3,6 +3,7 @@ package app.sakinalauncher
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.Dialog
 import android.app.WallpaperManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -34,6 +35,7 @@ import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.databinding.ActivityMainBinding
 import app.sakinalauncher.helper.AppDialog
+import app.sakinalauncher.helper.MindfulLaunchHelper
 import app.sakinalauncher.helper.getColorFromAttr
 import app.sakinalauncher.helper.getScreenDimensions
 import app.sakinalauncher.helper.hasBeenDays
@@ -67,6 +69,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private var timerJob: Job? = null
     private var wallpaperLoadJob: Job? = null
+    private var mindfulCountdown: Dialog? = null
 
     /** Cached default-launcher answer — see [isDefaultLauncherCached]. */
     private var cachedIsDefault: Boolean? = null
@@ -190,6 +193,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         isResumed = false
+        // An app must not open by itself after the user has moved on.
+        mindfulCountdown?.dismiss()
         if (!suppressHomeOnBackground) backToHomeScreen()
         super.onStop()
     }
@@ -203,6 +208,8 @@ class MainActivity : AppCompatActivity() {
         val alreadyHome = navController.currentDestination?.id == R.id.mainFragment
         // Home/recents button should still return home even during widget flow.
         suppressHomeOnBackground = false
+        // Pressing Home while already on Home does not reach onStop.
+        mindfulCountdown?.dismiss()
         backToHomeScreen()
         if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
             viewModel.showRecentApps.call()
@@ -260,6 +267,19 @@ class MainActivity : AppCompatActivity() {
         }
         viewModel.checkForMessages.observe(this) {
             checkForMessages()
+        }
+        // B1: observed here, not in a fragment, because apps open from Home, swipes,
+        // groups and the App Drawer, and the drawer closes before the countdown ends.
+        viewModel.mindfulLaunchEvent.observe(this) { request ->
+            request ?: return@observe
+            mindfulCountdown?.dismiss()
+            mindfulCountdown = MindfulLaunchHelper.startMindfulCountdown(
+                this,
+                prefs,
+                request.appLabel,
+                onLaunch = { viewModel.launchComponent(request.component, request.userHandle) },
+                onCancel = { showToast(getString(R.string.mindful_launch_cancelled)) },
+            )
         }
         viewModel.screenTimeGoalEvent.observe(this) {
             it?.let { message ->

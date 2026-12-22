@@ -29,7 +29,6 @@ import app.sakinalauncher.helper.hideKeyboard
 import app.sakinalauncher.helper.isEinkDisplay
 import app.sakinalauncher.helper.isPrivateSpaceProfile
 import app.sakinalauncher.helper.isSystemApp
-import app.sakinalauncher.helper.MindfulLaunchHelper
 import app.sakinalauncher.helper.openAppInfo
 import app.sakinalauncher.helper.openSearch
 import app.sakinalauncher.helper.openUrl
@@ -315,23 +314,6 @@ class AppDrawerFragment : Fragment() {
                     scheduleCombinedAppListUpdate()
                 }
             }
-        }
-        // B1: the mindful countdown must attach to an Activity window (a dialog on
-        // the application context throws BadTokenException and force-closes).
-        viewModel.mindfulLaunchEvent.observe(viewLifecycleOwner) { request ->
-            request ?: return@observe
-            if (flag != Constants.FLAG_LAUNCH_APP && flag != Constants.FLAG_HIDDEN_APPS) return@observe
-            MindfulLaunchHelper.startMindfulCountdown(
-                requireActivity(),
-                prefs,
-                request.appLabel,
-                onLaunch = {
-                    viewModel.launchComponent(request.component, request.userHandle)
-                },
-                onCancel = {
-                    requireContext().showToast(getString(R.string.mindful_launch_cancelled))
-                }
-            )
         }
     }
 
