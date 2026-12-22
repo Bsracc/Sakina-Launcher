@@ -68,7 +68,10 @@ class PrayerTimeRepository(
      * has GPS but no data: the coordinate alone is enough to compute the schedule.
      *
      * [label] is how the phone names the place. In Indonesia it picks the Bimas Islam
-     * city; if it names none, the city nearest to the coordinate is used.
+     * city; if it names none, the city nearest to the coordinate is used. It is blank when
+     * the phone cannot name places, which it usually cannot offline; the distance to the
+     * nearest city then tells whether that is in Indonesia, and [timeZoneId] settles it
+     * near a border.
      */
     suspend fun adoptDetectedLocation(
         label: String,
@@ -80,16 +83,21 @@ class PrayerTimeRepository(
     ): PrayerScheduleResult = withContext(ioDispatcher) {
         // Inside Indonesia the published Bimas Islam schedule is what people expect
         // to see. Anywhere else, compute from the raw coordinate.
-        val indonesianCity = PrayerOfflineLocations.match(label)
-            ?.takeIf { PrayerOfflineLocations.isInIndonesia(it) }
-            ?: if (countryCode.equals("ID", ignoreCase = true)) {
-                PrayerOfflineLocations.nearestInIndonesia(latitude, longitude)
-            } else {
-                null
-            }
-
         val keyBefore = store.activeCacheKey
         val placeBefore = PrayerOfflineLocations.match(store.cityLabel.ifBlank { store.cityQuery })
+        val nearest = PrayerOfflineLocations.nearestInIndonesia(latitude, longitude)
+        val inIndonesia = countryCode.equals("ID", ignoreCase = true) ||
+            (label.isBlank() && timeZoneId !in NEIGHBOUR_TIME_ZONES &&
+                degreesApart(nearest.latitude, nearest.longitude, latitude, longitude) < MAX_CITY_DEGREES)
+        val indonesianCity = PrayerOfflineLocations.match(label)
+            ?.takeIf { PrayerOfflineLocations.isInIndonesia(it) }
+            // Without a name, don't trade the city the user is in for a neighbour whose
+            // centre happens to be closer.
+            ?: placeBefore?.takeIf {
+                inIndonesia && label.isBlank() && PrayerOfflineLocations.isInIndonesia(it) &&
+                    degreesApart(it.latitude, it.longitude, latitude, longitude) < SAME_PLACE_DEGREES
+            }
+            ?: nearest.takeIf { inIndonesia }
 
         if (indonesianCity != null) {
             store.provider = PrayerProvider.KEMENAG
@@ -104,9 +112,13 @@ class PrayerTimeRepository(
             if (placeBefore?.label != indonesianCity.label) store.cityId = ""
             store.cityLabel = indonesianCity.label
             store.cityQuery = indonesianCity.label
+        } else if (label.isBlank() && store.provider == PrayerProvider.GLOBAL &&
+            degreesApart(store.globalLatitude, store.globalLongitude, latitude, longitude) < SAME_PLACE_DEGREES
+        ) {
+            // Still at the place that was named earlier: keep its name.
         } else {
             store.provider = PrayerProvider.GLOBAL
-            store.globalLocationLabel = label
+            store.globalLocationLabel = label.ifBlank { coordinateLabel(latitude, longitude) }
             store.globalCountry = country
             store.globalLatitude = latitude
             store.globalLongitude = longitude
@@ -634,6 +646,26 @@ class PrayerTimeRepository(
         PrayerOfflineLocations.matchOrJakarta(store.cityLabel.ifBlank { store.cityQuery }).timeZoneId
 
     companion object {
+        /** Zones of the countries close enough to an Indonesian city to be mistaken for it. */
+        private val NEIGHBOUR_TIME_ZONES = setOf(
+            "Asia/Kuala_Lumpur", "Asia/Kuching", "Asia/Singapore", "Asia/Brunei", "Asia/Manila",
+            "Asia/Dili", "Pacific/Port_Moresby",
+        )
+
+        /** Papua's regencies are the most spread out, up to about 150 km between centres. */
+        private const val MAX_CITY_DEGREES = 1.5
+
+        /** About 25 km, where prayer times differ by a minute or two at most. */
+        private const val SAME_PLACE_DEGREES = 0.225
+
+        /** Stands in for a place name when the phone has none. */
+        fun coordinateLabel(latitude: Double, longitude: Double): String =
+            String.format(Locale.US, "%.2f, %.2f", latitude, longitude)
+
+        /** Distance in degrees of latitude, about 111 km each. Only meant for short distances. */
+        private fun degreesApart(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double =
+            Math.hypot(lat1 - lat2, (lon1 - lon2) * Math.cos(Math.toRadians(lat1)))
+
         private const val MAX_FETCH_ATTEMPTS = 2
         private const val BACKOFF_BASE_MS = 300L
 

@@ -1379,7 +1379,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             }
             selectGlobalPrayerLocation(
                 GlobalPrayerLocation(
-                    label = detected.cityQuery,
+                    label = detected.cityQuery.ifBlank {
+                        PrayerTimeRepository.coordinateLabel(detected.latitude, detected.longitude)
+                    },
                     country = detected.country,
                     latitude = detected.latitude,
                     longitude = detected.longitude,
@@ -1405,7 +1407,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             prayerStore.autoDetectLocation = autoDetected
             prayerRepository.selectGlobalLocation(location)
             populatePrayerRegion()
-            requireContext().showToast("${location.label}, ${location.country}")
+            requireContext().showToast(listOf(location.label, location.country).filter { it.isNotBlank() }.joinToString(", "))
         }
     }
 

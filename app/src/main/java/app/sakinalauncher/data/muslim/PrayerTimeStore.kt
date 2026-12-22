@@ -91,11 +91,9 @@ class PrayerTimeStore(context: Context) : PrayerScheduleStore {
         }
 
     override var globalCountry: String
+        // Blank is a real value: a place the phone could not name has no known country.
         get() = prefs.getString(KEY_GLOBAL_COUNTRY, DEFAULT_GLOBAL_COUNTRY).orEmpty()
-            .ifBlank { DEFAULT_GLOBAL_COUNTRY }
-        set(value) = prefs.edit {
-            putString(KEY_GLOBAL_COUNTRY, value.trim().ifBlank { DEFAULT_GLOBAL_COUNTRY })
-        }
+        set(value) = prefs.edit { putString(KEY_GLOBAL_COUNTRY, value.trim()) }
 
     override var globalLatitude: Double
         get() = Double.fromBits(prefs.getLong(KEY_GLOBAL_LATITUDE, DEFAULT_GLOBAL_LATITUDE.toBits()))

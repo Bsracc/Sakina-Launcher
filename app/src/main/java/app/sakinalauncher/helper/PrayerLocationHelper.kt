@@ -39,12 +39,11 @@ object PrayerLocationHelper {
         if (!hasLocationPermission(context)) return@withContext null
         val location = lastKnownLocation(context) ?: currentLocation(context) ?: return@withContext null
         val address = reverseGeocodeAddress(context, location)
-        val cityQuery = listOf(address?.subAdminArea, address?.locality, address?.adminArea)
-            .firstOrNull { it.isNullOrBlank().not() }
-            ?: return@withContext null
         DetectedLocation(
-            cityQuery = cityQuery,
-            country = address?.countryName?.ifBlank { null } ?: Locale.getDefault().displayCountry,
+            // Blank when the place cannot be named: offline, or no geocoder on the phone.
+            cityQuery = listOf(address?.subAdminArea, address?.locality, address?.adminArea)
+                .firstOrNull { it.isNullOrBlank().not() }.orEmpty(),
+            country = address?.countryName.orEmpty(),
             countryCode = address?.countryCode.orEmpty(),
             latitude = location.latitude,
             longitude = location.longitude,
@@ -93,12 +92,6 @@ object PrayerLocationHelper {
                 }
             }
         }
-    }
-
-    private fun reverseGeocodeCity(context: Context, location: Location): String? {
-        val address = reverseGeocodeAddress(context, location)
-        return listOf(address?.subAdminArea, address?.locality, address?.adminArea)
-            .firstOrNull { it.isNullOrBlank().not() }
     }
 
     private fun reverseGeocodeAddress(context: Context, location: Location): android.location.Address? {
