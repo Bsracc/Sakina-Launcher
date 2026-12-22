@@ -271,8 +271,8 @@ class MainActivity : AppCompatActivity() {
         viewModel.checkForMessages.observe(this) {
             checkForMessages()
         }
-        // B1: observed here, not in a fragment, because apps open from Home, swipes,
-        // groups and the App Drawer, and the drawer closes before the countdown ends.
+        // Not in a fragment: apps open from several screens, and the App Drawer closes
+        // before the countdown ends.
         viewModel.mindfulLaunchEvent.observe(this) { request ->
             request ?: return@observe
             mindfulCountdown?.dismiss()

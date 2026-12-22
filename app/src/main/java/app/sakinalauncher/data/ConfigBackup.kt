@@ -100,10 +100,8 @@ class ConfigBackup(context: Context) {
         )
 
         /**
-         * Keys that [Prefs] reads with getFloat. JSON does not keep the difference
-         * between 1.0 and 1, so the codec needs this list to restore the type. Every
-         * new float preference must be added here, or importing a whole-number value
-         * stores an Int and the next read throws ClassCastException.
+         * Every key that [Prefs] reads with getFloat. JSON writes 1.0 as 1, so a key missing
+         * here comes back as an Int and the next read throws ClassCastException.
          */
         val FLOAT_KEYS: Set<String> = setOf(
             "TEXT_SIZE_SCALE",

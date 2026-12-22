@@ -9,9 +9,8 @@ import app.sakinalauncher.MainActivity
  * Opens something outside the launcher for a result, or asks for a permission, and keeps
  * this screen until the answer arrives.
  *
- * [MainActivity] returns to Home whenever the user leaves the launcher, and that destroys
- * the current screen together with any result it was waiting for. This holds that back
- * for exactly as long as the request is open. Pressing Home still goes Home.
+ * [MainActivity] otherwise returns to Home when the user leaves the launcher, and the
+ * result is lost with the screen. Pressing Home still goes Home.
  */
 class KeepScreenLauncher<I> internal constructor(
     private val fragment: Fragment,

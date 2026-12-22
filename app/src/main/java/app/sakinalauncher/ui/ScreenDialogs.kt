@@ -9,9 +9,8 @@ import app.sakinalauncher.helper.AppDialog
 import app.sakinalauncher.helper.showAppListDialog
 
 /**
- * [AppDialog.create] for a dialog that belongs to this screen: it closes when the screen
- * does. The launcher returns to Home while dialogs are up, and one that stayed open would
- * act on a screen that no longer exists.
+ * [AppDialog.create], closed together with this screen. The launcher can return to Home
+ * while a dialog is up, and its buttons would then act on a screen that is gone.
  */
 fun Fragment.screenDialog(
     contentView: View,

@@ -266,10 +266,8 @@ class TimerService : Service() {
     }
 
     /**
-     * "Time's up" as a notification, with the launcher's dialog as the tap target.
-     * With [alert] it appears on screen by itself, for when there is no popup; without,
-     * it waits quietly in the shade. Works on every Android version with zero extra
-     * permissions; the Settings row explains how to enable the true overlay popup.
+     * "Time's up" as a notification that opens the launcher's dialog. With [alert] it
+     * appears on screen by itself, for when there is no popup; without, it waits in the shade.
      */
     private fun notifyDone(alert: Boolean) {
         // Background activity starts are restricted on Android 10+ for apps
