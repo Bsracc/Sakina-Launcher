@@ -3,6 +3,7 @@ package app.sakinalauncher.data.muslim
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Calendar
+import java.util.Locale
 
 class PrayerScheduleTest {
     private val schedule = PrayerSchedule(
@@ -32,6 +33,16 @@ class PrayerScheduleTest {
     @Test
     fun nextPrayerWrapsToFirstPrayerAfterLastPrayer() {
         assertEquals(PrayerName.FAJR, schedule.nextPrayer(clockAt(20, 0)).name)
+    }
+
+    @Test
+    fun theDayIsNamedInTheAppLanguageNotTheSourceLanguage() {
+        assertEquals("Saturday, 06/06/2026", schedule.copy(dateYmd = "2026-06-06").dayLabel(Locale.ENGLISH))
+    }
+
+    @Test
+    fun aScheduleWithoutADateKeepsTheSourceLabel() {
+        assertEquals("Sabtu, 06/06/2026", schedule.dayLabel(Locale.ENGLISH))
     }
 
     private fun clockAt(hour: Int, minute: Int): Calendar {

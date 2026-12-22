@@ -175,7 +175,7 @@ class MuslimCenterFragment : Fragment() {
         binding.nextPrayerName.text = prayerNameLabel(nextPrayer.name)
         binding.nextPrayer.text = nextPrayer.time
         binding.nextPrayerCountdown.text = countdownLabel(nextPrayer.time)
-        binding.location.text = listOf(schedule.city, schedule.province, schedule.dateLabel)
+        binding.location.text = listOf(schedule.city, schedule.province, schedule.dayLabel(resources.configuration.locales[0]))
             .filter { it.isNotBlank() }
             .joinToString(" - ")
         renderPrayerChips(schedule, nextPrayer.name)

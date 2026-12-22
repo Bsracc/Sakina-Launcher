@@ -79,6 +79,13 @@ data class PrayerSchedule(
         return times.firstOrNull { it.minuteOfDay >= nowMinutes } ?: times.first()
     }
 
+    /** The day these times are for, named in [locale] whatever language the source used. */
+    fun dayLabel(locale: Locale): String {
+        val day = runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(dateYmd) }.getOrNull()
+            ?: return dateLabel
+        return SimpleDateFormat("EEEE, dd/MM/yyyy", locale).format(day)
+    }
+
     fun updatedLabel(locale: Locale = Locale.getDefault()): String {
         val format = SimpleDateFormat("HH:mm", locale)
         return format.format(fetchedAtMillis)
