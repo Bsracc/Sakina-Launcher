@@ -142,7 +142,8 @@ abstract class LauncherFlowTest {
             View.MeasureSpec.makeMeasureSpec(1200, View.MeasureSpec.EXACTLY),
         )
         list.layout(0, 0, 540, 1200)
-        return list.children.toList()
+        // Children are in drawing order, which is not list order after a row is added or removed.
+        return list.children.toList().sortedBy { list.getChildAdapterPosition(it) }
     }
 
     protected fun lastLaunched(): ComponentName? = RecordingLauncherApps.launched
