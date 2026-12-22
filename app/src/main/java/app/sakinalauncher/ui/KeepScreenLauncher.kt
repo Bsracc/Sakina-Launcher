@@ -6,8 +6,8 @@ import androidx.fragment.app.Fragment
 import app.sakinalauncher.MainActivity
 
 /**
- * Opens something outside the launcher for a result and keeps this screen until the
- * result arrives.
+ * Opens something outside the launcher for a result, or asks for a permission, and keeps
+ * this screen until the answer arrives.
  *
  * [MainActivity] returns to Home whenever the user leaves the launcher, and that destroys
  * the current screen together with any result it was waiting for. This holds that back

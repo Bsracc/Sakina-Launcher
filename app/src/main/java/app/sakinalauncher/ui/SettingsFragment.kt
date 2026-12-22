@@ -5,7 +5,6 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
@@ -106,6 +105,17 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             val uri = result.data?.data ?: return@registerForResultKeepingScreen
             if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForResultKeepingScreen
             showImportConfirm(uri)
+        }
+
+    private val locationPermissionLauncher =
+        registerForResultKeepingScreen(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+            if (granted.values.any { it }) {
+                autoDetectPrayerRegion()
+            } else {
+                prayerStore.autoDetectLocation = false
+                populatePrayerRegion()
+                requireContext().showToast(getString(R.string.location_permission_denied))
+            }
         }
 
     private var _binding: FragmentSettingsBinding? = null
@@ -1323,9 +1333,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun autoDetectPrayerRegion() {
         if (!PrayerLocationHelper.hasLocationPermission(requireContext())) {
-            requestPermissions(
-                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION),
-                REQUEST_LOCATION_PERMISSION
+            locationPermissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
             )
             return
         }
@@ -1400,26 +1409,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != REQUEST_LOCATION_PERMISSION) return
-        if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
-            if (prayerStore.provider == PrayerProvider.GLOBAL) {
-                detectGlobalPrayerRegionFromLocation()
-            } else {
-                detectPrayerRegionFromLocation()
-            }
-        } else {
-            prayerStore.autoDetectLocation = false
-            populatePrayerRegion()
-            requireContext().showToast(getString(R.string.location_permission_denied))
-        }
-    }
-
 
     private fun showSwipeAppList(isLeft: Boolean) {
         val flag = if (isLeft) Constants.FLAG_SET_SWIPE_LEFT_APP else Constants.FLAG_SET_SWIPE_RIGHT_APP
@@ -1457,7 +1446,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     companion object {
-        private const val REQUEST_LOCATION_PERMISSION = 901
         private const val SETTINGS_DIM_DURATION = 450L
     }
 }

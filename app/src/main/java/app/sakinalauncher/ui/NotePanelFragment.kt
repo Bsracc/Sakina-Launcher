@@ -82,7 +82,7 @@ class NotePanelFragment : Fragment() {
     // Android 13+ requires explicit POST_NOTIFICATIONS to show the foreground
     // countdown notification. Request it the first time the user starts a timer
     // (denial is fine — the timer still runs, just without the notification).
-    private val notificationPermissionLauncher = registerForActivityResult(
+    private val notificationPermissionLauncher = registerForResultKeepingScreen(
         ActivityResultContracts.RequestPermission(),
     ) { /* granted or not — the timer service runs either way */ }
 
