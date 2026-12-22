@@ -1,12 +1,16 @@
 package app.sakinalauncher.helper
 
 import android.os.Build
+import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import androidx.annotation.RequiresApi
+import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import app.sakinalauncher.R
+import java.util.function.Consumer
 
 /**
  * Real backdrop blur for the glass surfaces.
@@ -30,6 +34,9 @@ object GlassBlur {
     /** Blur radii in dp, tuned so text stays crisp while the backdrop dissolves. */
     const val RADIUS_PANEL_DP = 28f
     const val RADIUS_CHROME_DP = 18f
+    const val RADIUS_DIALOG_DP = 48f
+
+    private const val DIALOG_DIM = 0.55f
 
     val isSupported: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -71,6 +78,45 @@ object GlassBlur {
     fun clearWindow(window: Window) {
         if (!isSupported) return
         applyWindowBlur(window, 0f)
+    }
+
+    /**
+     * Turns a dialog's [card] into glass over the blurred screen behind it, and follows the
+     * system's blur setting while the dialog is up. Without blur the text behind would show
+     * through glass, so the card then keeps the near-opaque background from its layout.
+     *
+     * Call before the dialog is shown. [card] is null for a full-screen dialog that has none.
+     */
+    fun frostDialog(window: Window, card: View?) {
+        window.setDimAmount(DIALOG_DIM)
+        if (isSupported) followBlurSetting(window, card)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun followBlurSetting(window: Window, card: View?) {
+        val windowManager = window.context.getSystemService(WindowManager::class.java) ?: return
+        val solid = card?.background
+        val glass = card?.let { ResourcesCompat.getDrawable(it.resources, R.drawable.bg_dialog_glass, it.context.theme) }
+        val glassDim = ResourcesCompat.getFloat(window.context.resources, R.dimen.dialog_glass_dim)
+        val radius = (RADIUS_DIALOG_DP * window.context.resources.displayMetrics.density).toInt()
+
+        // Only what is behind the window: a background blur would frost the window's square
+        // corners outside the rounded card.
+        val apply = Consumer<Boolean> { blurred ->
+            card?.background = if (blurred) glass else solid
+            window.attributes = window.attributes.apply { blurBehindRadius = if (blurred) radius else 0 }
+            if (blurred) window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            window.setDimAmount(if (blurred) glassDim else DIALOG_DIM)
+        }
+        apply.accept(windowManager.isCrossWindowBlurEnabled)
+        window.decorView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) =
+                windowManager.addCrossWindowBlurEnabledListener(apply)
+
+            override fun onViewDetachedFromWindow(v: View) =
+                windowManager.removeCrossWindowBlurEnabledListener(apply)
+        })
     }
 
     @RequiresApi(Build.VERSION_CODES.S)

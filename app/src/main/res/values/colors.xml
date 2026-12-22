@@ -36,6 +36,8 @@
 
     <!--Dialog surface: near-opaque, light under black ink (see values-night), so content behind is not visible-->
     <color name="dialogSurfaceSolid">#F2F7F7F7</color>
+    <!--Same surface while the screen behind is blurred (helper/GlassBlur.kt)-->
+    <color name="dialogGlass">#A6FAFAFC</color>
 
     <!--Settings dim scrim: darkens the wallpaper while the settings screen is open-->
     <color name="settingsDimScrim">#B3000000</color>

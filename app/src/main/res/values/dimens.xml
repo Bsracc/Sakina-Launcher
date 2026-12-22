@@ -36,4 +36,8 @@
     <dimen name="radius_capsule">999dp</dimen>
     <dimen name="productive_composer_min_height">48dp</dimen>
     <dimen name="productive_timer_ring">236dp</dimen>
+
+    <!-- How much a glass dialog darkens the blurred screen behind it. The dark theme needs
+         more, to hold white ink over a white wallpaper (see DialogGlassTest). -->
+    <item name="dialog_glass_dim" format="float" type="dimen">0.2</item>
 </resources>

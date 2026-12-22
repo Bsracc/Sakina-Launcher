@@ -104,11 +104,6 @@ object MindfulLaunchHelper {
         }
         dialog.setOnDismissListener {
             countdownJob.cancel()
-            dialog.window?.let { GlassBlur.clearWindow(it) }
-        }
-        dialog.setOnShowListener {
-            // Blur must be applied once the window exists (post-show).
-            dialog.window?.let { GlassBlur.applyToWindow(it, GlassBlur.RADIUS_PANEL_DP) }
         }
         dialog.show()
         return dialog

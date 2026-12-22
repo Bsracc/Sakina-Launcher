@@ -8,4 +8,5 @@
     <color name="dangerRedBright">#FF5C6C</color>
     <!-- Dialogs carry the theme ink, so the surface has to flip with it. -->
     <color name="dialogSurfaceSolid">#F21A1A1A</color>
+    <color name="dialogGlass">#A6242429</color>
 </resources>

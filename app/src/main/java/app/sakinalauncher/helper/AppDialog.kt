@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 
 /**
  * Helpers that build dialogs sharing a single, consistent visual family:
- * a [R.drawable.bg_unified_dialog] surface, Poppins typography and themed
+ * a glass card (see [GlassBlur.frostDialog]), Poppins typography and themed
  * colors.
  */
 object AppDialog {
@@ -64,9 +64,9 @@ object AppDialog {
         dialog.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setDimAmount(0.55f)
             @Suppress("DEPRECATION")
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            GlassBlur.frostDialog(this, contentView.findViewById(R.id.dialogCard))
         }
 
         if (!matchHeight) {

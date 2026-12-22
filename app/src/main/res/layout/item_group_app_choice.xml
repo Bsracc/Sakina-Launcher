@@ -4,12 +4,11 @@
     android:id="@+id/appChoiceRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_selector_row"
-    android:foreground="?android:attr/selectableItemBackground"
+    android:background="@drawable/bg_dialog_option"
     android:gravity="center_vertical"
     android:minHeight="52dp"
     android:orientation="horizontal"
-    android:paddingHorizontal="18dp"
+    android:paddingHorizontal="12dp"
     android:paddingVertical="14dp">
 
     <TextView
