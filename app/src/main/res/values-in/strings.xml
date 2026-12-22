@@ -202,7 +202,9 @@
     <string name="dzikir_pagi">Dzikir pagi</string>
     <string name="dzikir_petang">Dzikir petang</string>
     <string name="dhikr_counter" formatted="false">%1$d / %2$d</string>
-    <string name="dhikr_repetition" formatted="false">Baca %1$d kali</string>
+    <plurals name="dhikr_repetition">
+        <item quantity="other">Baca %1$d kali</item>
+    </plurals>
     <string name="dhikr_position" formatted="false">%1$d dari %2$d</string>
     <string name="dhikr_tap_to_count">Ketuk untuk menghitung</string>
     <string name="dhikr_section_translit">Transliterasi</string>

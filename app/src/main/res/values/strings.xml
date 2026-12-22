@@ -250,7 +250,10 @@
     <string name="dzikir_petang">Evening dhikr</string>
     <string name="dzikir_section_title">Dzikir</string>
     <string name="dhikr_counter" formatted="false">%1$d / %2$d</string>
-    <string name="dhikr_repetition" formatted="false">Read %1$d times</string>
+    <plurals name="dhikr_repetition">
+        <item quantity="one">Read once</item>
+        <item quantity="other">Read %1$d times</item>
+    </plurals>
     <string name="dhikr_position" formatted="false">%1$d of %2$d</string>
     <string name="dhikr_tap_to_count">Tap to count</string>
     <string name="dhikr_section_translit">Transliteration</string>

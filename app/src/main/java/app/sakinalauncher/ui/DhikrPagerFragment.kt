@@ -235,7 +235,9 @@ class DhikrPagerFragment : Fragment() {
         binding.meaning.text = card.meaning()
         
         val currentCount = countMap.getOrDefault(index, 0)
-        binding.repetition.text = getString(R.string.dhikr_repetition, card.repetitionCount)
+        binding.repetition.text = resources.getQuantityString(
+            R.plurals.dhikr_repetition, card.repetitionCount, card.repetitionCount
+        )
         renderCounterProgress(card, currentCount)
     }
 
