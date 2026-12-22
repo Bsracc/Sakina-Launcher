@@ -297,10 +297,10 @@
     <string name="screen_time_goal_off">Off</string>
     <string name="screen_time_goal_set">Set goal</string>
     <string name="screen_time_goal_progress">Goal progress: %1$s of %2$s</string>
-    <string name="screen_time_goal_reached_title">Daily screen-time goal reached</string>
-    <string name="screen_time_goal_reached_text">You\'ve used %1$s today, %2$s of your goal. Time for a break?</string>
-    <string name="screen_time_goal_missed_title">Daily screen-time goal missed</string>
-    <string name="screen_time_goal_missed_text">You did not reach your %1$s goal today. Tomorrow is a new day.</string>
+    <string name="screen_time_goal_reached_title">Daily screen-time limit reached</string>
+    <string name="screen_time_goal_reached_text">You\'ve used %1$s today. Your daily limit is %2$s. Time for a break?</string>
+    <string name="screen_time_goal_missed_title">Within your screen-time goal</string>
+    <string name="screen_time_goal_missed_text">You stayed under your %1$s limit today. Well done.</string>
     <string name="screen_time_goal_channel">Screen-time goal</string>
 
     <!-- C2: Export / import configuration -->

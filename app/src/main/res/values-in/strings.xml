@@ -248,10 +248,10 @@
     <string name="screen_time_goal_off">Mati</string>
     <string name="screen_time_goal_set">Tetapkan target</string>
     <string name="screen_time_goal_progress">Kemajuan target: %1$s dari %2$s</string>
-    <string name="screen_time_goal_reached_title">Target waktu layar harian tercapai</string>
-    <string name="screen_time_goal_reached_text">Anda telah menggunakan %1$s hari ini, %2$s dari target Anda. Saatnya istirahat?</string>
-    <string name="screen_time_goal_missed_title">Target waktu layar harian terlewat</string>
-    <string name="screen_time_goal_missed_text">Anda tidak mencapai target %1$s hari ini. Besok adalah hari baru.</string>
+    <string name="screen_time_goal_reached_title">Batas waktu layar harian tercapai</string>
+    <string name="screen_time_goal_reached_text">Anda telah menggunakan %1$s hari ini. Batas harian Anda %2$s. Saatnya istirahat?</string>
+    <string name="screen_time_goal_missed_title">Waktu layar sesuai target</string>
+    <string name="screen_time_goal_missed_text">Anda tetap di bawah batas %1$s hari ini. Kerja bagus.</string>
     <string name="screen_time_goal_channel">Target waktu layar</string>
 
     <!-- C2: Export / import configuration -->
