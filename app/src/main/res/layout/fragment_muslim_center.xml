@@ -333,6 +333,7 @@
                 style="@style/TextSmallLight"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:gravity="center"
                 android:maxLines="2"
                 android:textColor="?attr/primaryColor"
