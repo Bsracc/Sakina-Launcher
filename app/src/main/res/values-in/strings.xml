@@ -90,8 +90,8 @@
     <string name="sakina_is_not_default_launcher">Sakinah Launcher bukan peluncur default.\nPembaruan wallpaper harian mungkin gagal.</string>
     <string name="no_hidden_apps">Aplikasi tersembunyi tidak ada</string>
     <string name="hidden_apps">Aplikasi tersembunyi</string>
-    <string name="adapter_show">perlihatkan</string>
-    <string name="adapter_hide">sembunyikan</string>
+    <string name="adapter_show">Perlihatkan</string>
+    <string name="adapter_hide">Sembunyikan</string>
     <string name="are_you_using_your_phone_or_is_your_phone_using_you">Apakah Anda menggunakan ponsel Anda, atau ponsel Anda menggunakan Anda?</string>
     <string name="about_sakina">Tentang Sakinah Launcher</string>
     <string name="screen_time">Waktu layar</string>
