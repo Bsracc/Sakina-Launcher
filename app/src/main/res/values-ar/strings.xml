@@ -153,6 +153,7 @@
     <string name="remove">إزالة</string>
     <string name="widget_removed">تمت إزالة الأداة</string>
     <string name="widget_add_failed">تعذر إضافة الأداة</string>
+    <string name="widget_pinned">تمت إضافة الأداة إلى لوحة الإنتاجية</string>
     <string name="widget_bind_denied">تم رفض إذن ربط الأداة</string>
     <string name="long_press_to_remove_widget">اضغط مطوّلًا على الأداة لتغيير الحجم أو الإزالة</string>
     <string name="resize_widget">تغيير حجم الأداة</string>
@@ -163,7 +164,6 @@
     <string name="dialog_width_80">٪٨٠ (متوسط)</string>
     <string name="dialog_width_90">٪٩٠ (واسع)</string>
     <string name="dialog_width_100">٪١٠٠ (كامل)</string>
-    <string name="widgets_not_supported">أدوات الشاشة الرئيسية غير مدعومة بعد</string>
     <string name="pin_shortcuts_not_supported">تثبيت الاختصارات غير مدعوم</string>
     <string name="shortcut_pinned">تم تثبيت الاختصار</string>
     <string name="shortcut_pin_failed">فشل تثبيت الاختصار</string>

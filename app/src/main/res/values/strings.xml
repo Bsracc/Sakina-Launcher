@@ -209,6 +209,7 @@
     <string name="remove">Remove</string>
     <string name="widget_removed">Widget removed</string>
     <string name="widget_add_failed">Could not add widget</string>
+    <string name="widget_pinned">Widget added to the Productive panel</string>
     <string name="widget_bind_denied">Permission to bind widget was denied</string>
     <string name="long_press_to_remove_widget">Long-press a widget to resize or remove</string>
     <string name="resize_widget">Resize widget</string>
@@ -219,7 +220,6 @@
     <string name="dialog_width_80">Medium</string>
     <string name="dialog_width_90">Wide</string>
     <string name="dialog_width_100">Full</string>
-    <string name="widgets_not_supported">Home screen widgets are not supported yet</string>
     <string name="pin_shortcuts_not_supported">Pin shortcuts are not supported</string>
     <string name="shortcut_pinned">Shortcut pinned</string>
     <string name="shortcut_pin_failed">Failed to pin shortcut</string>

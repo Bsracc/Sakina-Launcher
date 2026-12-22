@@ -166,6 +166,7 @@
     <string name="remove">Hapus</string>
     <string name="widget_removed">Widget dihapus</string>
     <string name="widget_add_failed">Gagal menambah widget</string>
+    <string name="widget_pinned">Widget ditambahkan ke panel Produktif</string>
     <string name="widget_bind_denied">Izin mengikat widget ditolak</string>
     <string name="long_press_to_remove_widget">Tekan lama widget untuk ubah ukuran atau hapus</string>
     <string name="resize_widget">Ubah ukuran widget</string>
