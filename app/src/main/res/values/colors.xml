@@ -34,8 +34,8 @@
          MissingDefaultResource passes for release builds. -->
     <color name="dangerRedBright">#FF5C6C</color>
 
-    <!--Dialog surface: near-opaque dark so content behind is not visible-->
-    <color name="dialogSurfaceSolid">#F21A1A1A</color>
+    <!--Dialog surface: near-opaque, light under black ink (see values-night), so content behind is not visible-->
+    <color name="dialogSurfaceSolid">#F2F7F7F7</color>
 
     <!--Settings dim scrim: darkens the wallpaper while the settings screen is open-->
     <color name="settingsDimScrim">#B3000000</color>

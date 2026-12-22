@@ -6,4 +6,6 @@
     <!-- Brighter red for dark ink: #F22B3A measures ~4.2:1 against white ink;
          #FF5C6C holds ~5.6:1. -->
     <color name="dangerRedBright">#FF5C6C</color>
+    <!-- Dialogs carry the theme ink, so the surface has to flip with it. -->
+    <color name="dialogSurfaceSolid">#F21A1A1A</color>
 </resources>
