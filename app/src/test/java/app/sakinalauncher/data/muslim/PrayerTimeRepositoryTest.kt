@@ -67,19 +67,18 @@ class PrayerTimeRepositoryTest {
 
         override suspend fun getMonthlyKemenagSchedule(
             cityId: String,
-            year: Int,
-            month: Int,
+            yearMonth: String,
             timeZoneId: String,
-        ): PrayerMonthlyResponse {
+        ): PrayerScheduleResponse {
             monthCalls += 1
-            return PrayerMonthlyResponse(
+            return PrayerScheduleResponse(
                 status = true,
                 message = null,
-                data = PrayerMonthlyDataDto(
+                data = PrayerScheduleDataDto(
                     id = cityId,
                     city = "KOTA JAKARTA",
                     province = "DKI JAKARTA",
-                    schedules = listOf(prayerTimes(today)),
+                    schedules = mapOf(today to prayerTimes(today)),
                 ),
             )
         }
@@ -92,7 +91,6 @@ class PrayerTimeRepositoryTest {
                 ashar = "15:16",
                 maghrib = "17:48",
                 isya = "19:02",
-                date = date,
             )
         }
     }

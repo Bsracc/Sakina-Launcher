@@ -1378,17 +1378,26 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun detectPrayerRegionFromLocation() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val cityQuery = PrayerLocationHelper.detectCityQuery(requireContext())
-            if (cityQuery.isNullOrBlank()) {
+            val detected = PrayerLocationHelper.detectLocation(requireContext())
+            if (detected == null) {
                 requireContext().showToast(getString(R.string.location_not_found))
                 return@launch
             }
-            val city = prayerRepository.searchCities(cityQuery).firstOrNull()
-            if (city == null) {
-                requireContext().showToast(getString(R.string.location_not_found))
-                return@launch
-            }
-            selectPrayerCity(city, autoDetected = true)
+            prayerStore.autoDetectLocation = true
+            prayerRepository.adoptDetectedLocation(
+                label = detected.cityQuery,
+                country = detected.country,
+                latitude = detected.latitude,
+                longitude = detected.longitude,
+                timeZoneId = detected.timeZoneId,
+                countryCode = detected.countryCode,
+            )
+            // Outside Indonesia this also switches the prayer source to worldwide times.
+            populatePrayerRegion()
+            requireContext().showToast(
+                if (prayerStore.provider == PrayerProvider.KEMENAG) prayerStore.cityLabel
+                else prayerStore.globalLocationLabel
+            )
         }
     }
 

@@ -112,10 +112,9 @@ class PrayerRelocationTest {
 
         override suspend fun getMonthlyKemenagSchedule(
             cityId: String,
-            year: Int,
-            month: Int,
+            yearMonth: String,
             timeZoneId: String,
-        ): PrayerMonthlyResponse = error("offline")
+        ): PrayerScheduleResponse = error("offline")
     }
 
     private class DeadAladhanApi : AladhanApi {

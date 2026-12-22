@@ -71,6 +71,8 @@ data class PrayerSchedule(
     val timeZoneId: String = "Asia/Jakarta",
     val cacheKey: String = "",
     val dateYmd: String = "",
+    /** Calculated on the phone, as opposed to published by [source] and downloaded. */
+    val isComputed: Boolean = false,
 ) {
     fun nextPrayer(now: Calendar = Calendar.getInstance(TimeZone.getTimeZone(timeZoneId))): PrayerTime {
         val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)

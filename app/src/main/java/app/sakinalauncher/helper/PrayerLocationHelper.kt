@@ -22,6 +22,7 @@ object PrayerLocationHelper {
     data class DetectedLocation(
         val cityQuery: String,
         val country: String,
+        val countryCode: String,
         val latitude: Double,
         val longitude: Double,
         val timeZoneId: String,
@@ -34,10 +35,6 @@ object PrayerLocationHelper {
                 PackageManager.PERMISSION_GRANTED
     }
 
-    suspend fun detectCityQuery(context: Context): String? = withContext(Dispatchers.IO) {
-        detectLocation(context)?.cityQuery
-    }
-
     suspend fun detectLocation(context: Context): DetectedLocation? = withContext(Dispatchers.IO) {
         if (!hasLocationPermission(context)) return@withContext null
         val location = lastKnownLocation(context) ?: currentLocation(context) ?: return@withContext null
@@ -48,6 +45,7 @@ object PrayerLocationHelper {
         DetectedLocation(
             cityQuery = cityQuery,
             country = address?.countryName?.ifBlank { null } ?: Locale.getDefault().displayCountry,
+            countryCode = address?.countryCode.orEmpty(),
             latitude = location.latitude,
             longitude = location.longitude,
             timeZoneId = java.util.TimeZone.getDefault().id,

@@ -158,6 +158,7 @@ class MuslimCenterFragment : Fragment() {
             latitude = detected.latitude,
             longitude = detected.longitude,
             timeZoneId = detected.timeZoneId,
+            countryCode = detected.countryCode,
         )
     }
 

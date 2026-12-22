@@ -67,8 +67,8 @@ class PrayerTimeRepository(
      * server to name it first. This is what lets auto-detect work on a phone that
      * has GPS but no data: the coordinate alone is enough to compute the schedule.
      *
-     * [label] is only cosmetic (reverse geocoding may fail); the maths uses the
-     * coordinate.
+     * [label] is how the phone names the place. In Indonesia it picks the Bimas Islam
+     * city; if it names none, the city nearest to the coordinate is used.
      */
     suspend fun adoptDetectedLocation(
         label: String,
@@ -76,14 +76,17 @@ class PrayerTimeRepository(
         latitude: Double,
         longitude: Double,
         timeZoneId: String,
+        countryCode: String = "",
     ): PrayerScheduleResult = withContext(ioDispatcher) {
         // Inside Indonesia the published Bimas Islam schedule is what people expect
-        // to see, so prefer the named city when we can resolve one; otherwise fall
-        // back to computing from the raw coordinate.
+        // to see. Anywhere else, compute from the raw coordinate.
         val indonesianCity = PrayerOfflineLocations.match(label)
-            ?.takeIf { it.timeZoneId.startsWith("Asia/Jakarta") ||
-                it.timeZoneId.startsWith("Asia/Makassar") ||
-                it.timeZoneId.startsWith("Asia/Jayapura") }
+            ?.takeIf { PrayerOfflineLocations.isInIndonesia(it) }
+            ?: if (countryCode.equals("ID", ignoreCase = true)) {
+                PrayerOfflineLocations.nearestInIndonesia(latitude, longitude)
+            } else {
+                null
+            }
 
         val keyBefore = store.activeCacheKey
         val placeBefore = PrayerOfflineLocations.match(store.cityLabel.ifBlank { store.cityQuery })
@@ -98,9 +101,9 @@ class PrayerTimeRepository(
             // matched places rather than raw labels — the geocoder says "Surabaya" where
             // Kemenag says "KOTA SURABAYA", and treating that as a move would re-warm on
             // every open.
-            if (placeBefore?.name != indonesianCity.name) store.cityId = ""
-            store.cityLabel = label
-            store.cityQuery = label
+            if (placeBefore?.label != indonesianCity.label) store.cityId = ""
+            store.cityLabel = indonesianCity.label
+            store.cityQuery = indonesianCity.label
         } else {
             store.provider = PrayerProvider.GLOBAL
             store.globalLocationLabel = label
@@ -147,11 +150,10 @@ class PrayerTimeRepository(
         val today = todayYmd(timeZoneId)
         if (!forceRefresh) {
             activeCacheKeysForRead().firstNotNullOfOrNull { cacheKey ->
-                if (store.isCacheFreshForDate(cacheKey, today, PrayerCache.CACHE_TTL_MILLIS)) {
-                    store.getCachedScheduleForDate(cacheKey, today)
-                } else {
-                    null
-                }
+                store.getCachedScheduleForDate(cacheKey, today)
+                    // A computed day only stands in until the published one can be downloaded.
+                    ?.takeIf { !it.isComputed }
+                    ?.takeIf { store.isCacheFreshForDate(cacheKey, today, PrayerCache.CACHE_TTL_MILLIS) }
             }?.let { cached ->
                 return@withContext PrayerScheduleResult.Cached(cached, "")
             }
@@ -264,7 +266,10 @@ class PrayerTimeRepository(
             method = activeMethod(),
             provider = store.provider,
             cityLabel = when (store.provider) {
+                // For a place we have no coordinates for, the times are Jakarta's, so say
+                // Jakarta: another city's name over them would mislead people about when to pray.
                 PrayerProvider.KEMENAG -> store.cityLabel.ifBlank { store.cityQuery }
+                    .takeIf { PrayerOfflineLocations.match(it) != null } ?: place.label
                 PrayerProvider.GLOBAL -> store.globalLocationLabel
             },
             province = when (store.provider) {
@@ -307,6 +312,7 @@ class PrayerTimeRepository(
                 fetchedAtMillis = System.currentTimeMillis(),
                 times = times.toPrayerTimes(),
                 source = method.label,
+                isComputed = true,
                 provider = provider,
                 timeZoneId = place.timeZoneId,
                 cacheKey = cacheKey,
@@ -337,8 +343,9 @@ class PrayerTimeRepository(
     ): PrayerScheduleResult {
         try {
             val cityId = ensureKemenagCityId() ?: return fallbackForToday("City not found", cacheKey, today)
-            val effectiveTz = inferKemenagTimeZone(store.cityLabel.ifBlank { store.cityQuery })
-            val response = kemenagApi.getMonthlyKemenagSchedule(cityId, year, month, effectiveTz)
+            val effectiveTz = kemenagTimeZone()
+            val yearMonth = String.format(Locale.US, "%04d-%02d", year, month)
+            val response = kemenagApi.getMonthlyKemenagSchedule(cityId, yearMonth, effectiveTz)
             val schedules = response.toDomainList(effectiveTz, cacheKey)
             if (schedules.isEmpty()) return refreshKemenagSingleDay(cacheKey, today)
             store.saveSchedules(cacheKey, schedules)
@@ -391,8 +398,19 @@ class PrayerTimeRepository(
     private suspend fun ensureKemenagCityId(): String? {
         val existing = store.cityId
         if (existing.isNotBlank()) return existing
-        val city = runCatching { kemenagApi.searchCities(store.cityQuery).data?.firstOrNull() }.getOrNull()
-            ?: return null
+        val wanted = PrayerOfflineLocations.match(store.cityQuery)
+        val found = try {
+            kemenagApi.searchCities(wanted?.label ?: store.cityQuery).data.orEmpty()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            return null
+        }
+        // The search matches parts of names and lists regencies first: "Solo" finds SOLOK,
+        // "Bandung" finds KAB. BANDUNG. Better no id (times are computed) than the wrong one.
+        val city = found.firstOrNull {
+            wanted == null || PrayerOfflineLocations.match(it.location)?.label == wanted.label
+        } ?: return null
         store.cityId = city.id
         store.cityLabel = city.location
         return city.id
@@ -417,8 +435,9 @@ class PrayerTimeRepository(
         repeat(MAX_FETCH_ATTEMPTS) { attempt ->
             try {
                 val cityId = ensureKemenagCityId() ?: return fallbackForToday("City not found", cacheKey, today)
-                val timeZoneId = inferKemenagTimeZone(store.cityLabel.ifBlank { store.cityQuery })
-                val schedule = kemenagApi.todaySchedule(cityId, timeZoneId).toDomain(timeZoneId, cacheKey)
+                val timeZoneId = kemenagTimeZone()
+                val schedule = kemenagApi.todaySchedule(cityId, timeZoneId)
+                    .toDomainList(timeZoneId, cacheKey).firstOrNull()
                     ?: return fallbackForToday("Prayer schedule not found", cacheKey, today)
                 store.saveSchedule(schedule)
                 return PrayerScheduleResult.Fresh(schedule)
@@ -468,7 +487,7 @@ class PrayerTimeRepository(
 
     private fun activeTimeZoneId(): String {
         return when (store.provider) {
-            PrayerProvider.KEMENAG -> inferKemenagTimeZone(store.cityLabel.ifBlank { store.cityQuery })
+            PrayerProvider.KEMENAG -> kemenagTimeZone()
             PrayerProvider.GLOBAL -> store.globalTimeZoneId.ifBlank { TimeZone.getDefault().id }
         }
     }
@@ -485,7 +504,7 @@ class PrayerTimeRepository(
      * genuinely cannot be solved offline: we do not know where the user is.
      */
     private fun fallbackForToday(error: String, cacheKey: String, today: String): PrayerScheduleResult {
-        store.getCachedScheduleForDate(cacheKey, today)?.let {
+        store.getCachedScheduleForDate(cacheKey, today)?.takeIf { !it.isComputed }?.let {
             return PrayerScheduleResult.Cached(it, error)
         }
         computedScheduleFor(System.currentTimeMillis())?.let {
@@ -498,27 +517,20 @@ class PrayerTimeRepository(
         else PrayerScheduleResult.Error(error)
     }
 
-    private fun PrayerScheduleResponse.toDomain(timeZoneId: String, cacheKey: String): PrayerSchedule? {
-        if (!status) return null
-        val payload = data ?: return null
-        val times = payload.schedules?.values?.firstOrNull() ?: return null
-        return buildKemenagSchedule(payload.city.orEmpty(), payload.province.orEmpty(), times, timeZoneId, cacheKey)
-    }
-
-    private fun PrayerMonthlyResponse.toDomainList(timeZoneId: String, cacheKey: String): List<PrayerSchedule> {
+    private fun PrayerScheduleResponse.toDomainList(timeZoneId: String, cacheKey: String): List<PrayerSchedule> {
         if (!status) return emptyList()
         val payload = data ?: return emptyList()
-        val list = payload.schedules ?: return emptyList()
-        val city = payload.city.orEmpty()
-        val province = payload.province.orEmpty()
-        return list.mapNotNull { dto ->
-            buildKemenagSchedule(city, province, dto, timeZoneId, cacheKey)
+        return payload.schedules.orEmpty().mapNotNull { (date, times) ->
+            buildKemenagSchedule(
+                payload.city.orEmpty(), payload.province.orEmpty(), date, times, timeZoneId, cacheKey
+            )
         }
     }
 
     private fun buildKemenagSchedule(
         city: String,
         province: String,
+        date: String,
         times: PrayerTimesDto,
         timeZoneId: String,
         cacheKey: String,
@@ -541,7 +553,7 @@ class PrayerTimeRepository(
             provider = PrayerProvider.KEMENAG,
             timeZoneId = timeZoneId,
             cacheKey = cacheKey,
-            dateYmd = times.date.orEmpty().ifBlank { kemenagDateLabelYmd(times.dateLabel) },
+            dateYmd = date,
         )
     }
 
@@ -608,16 +620,6 @@ class PrayerTimeRepository(
         }.getOrDefault("")
     }
 
-    private fun kemenagDateLabelYmd(value: String?): String {
-        if (value.isNullOrBlank()) return ""
-        return runCatching {
-            val rawDate = value.substringAfter(",").trim()
-            val source = SimpleDateFormat("dd/MM/yyyy", Locale.US)
-            val target = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            target.format(source.parse(rawDate)!!)
-        }.getOrDefault("")
-    }
-
     private fun apiDate(timeZoneId: String): String {
         val format = SimpleDateFormat("dd-MM-yyyy", Locale.US)
         format.timeZone = TimeZone.getTimeZone(timeZoneId)
@@ -628,36 +630,8 @@ class PrayerTimeRepository(
         return value.trim().take(5)
     }
 
-    private fun inferKemenagTimeZone(label: String): String {
-        val normalized = label.uppercase(Locale.US)
-        return when {
-            listOf("PAPUA", "MALUKU", "AMBON", "JAYAPURA", "SORONG", "MERAUKE", "TERNATE").any {
-                normalized.contains(it)
-            } -> "Asia/Jayapura"
-            listOf(
-                "BALI",
-                "NUSA TENGGARA",
-                "NTB",
-                "NTT",
-                "SULAWESI",
-                "GORONTALO",
-                "KALIMANTAN TIMUR",
-                "KALIMANTAN SELATAN",
-                "KALIMANTAN UTARA",
-                "MAKASSAR",
-                "DENPASAR",
-                "MATARAM",
-                "KUPANG",
-                "BALIKPAPAN",
-                "SAMARINDA",
-                "BANJARMASIN",
-                "PALU",
-                "MANADO",
-                "KENDARI",
-            ).any { normalized.contains(it) } -> "Asia/Makassar"
-            else -> "Asia/Jakarta"
-        }
-    }
+    private fun kemenagTimeZone(): String =
+        PrayerOfflineLocations.matchOrJakarta(store.cityLabel.ifBlank { store.cityQuery }).timeZoneId
 
     companion object {
         private const val MAX_FETCH_ATTEMPTS = 2

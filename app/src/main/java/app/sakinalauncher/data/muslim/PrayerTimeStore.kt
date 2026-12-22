@@ -248,6 +248,7 @@ class PrayerTimeStore(context: Context) : PrayerScheduleStore {
             .put("timeZoneId", schedule.timeZoneId)
             .put("cacheKey", schedule.cacheKey)
             .put("dateYmd", schedule.dateYmd)
+            .put("isComputed", schedule.isComputed)
             .put(
                 "times",
                 JSONArray().apply {
@@ -283,6 +284,11 @@ class PrayerTimeStore(context: Context) : PrayerScheduleStore {
                 timeZoneId = json.optString("timeZoneId", DEFAULT_GLOBAL_TIME_ZONE_ID),
                 cacheKey = json.optString("cacheKey", ""),
                 dateYmd = json.optString("dateYmd", ""),
+                // Schedules saved by older versions lack the flag; their source tells.
+                isComputed = json.optBoolean(
+                    "isComputed",
+                    PrayerTimeCalculator.Method.entries.any { it.label == json.optString("source") },
+                ),
                 times = times,
             )
         }.getOrNull()
