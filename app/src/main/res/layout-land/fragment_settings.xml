@@ -162,7 +162,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_marginEnd="24dp"
                         android:layout_weight="1"
-                        android:lines="1"
+                        android:maxLines="2"
                         android:paddingVertical="8dp"
                         android:text="@string/prayer_region"
                         android:textColor="?attr/primaryColor" />
@@ -174,7 +174,9 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="end|bottom"
                         android:layout_marginEnd="4dp"
-                        android:lines="1"
+                        android:ellipsize="end"
+                        android:maxWidth="200dp"
+                        android:maxLines="1"
                         android:padding="8dp" />
                 </LinearLayout>
 
@@ -1498,8 +1500,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="end"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="10dp"
+                        android:layout_marginEnd="4dp"
+                        android:padding="8dp"
                         android:text="@string/off" />
                 </FrameLayout>
 
@@ -1524,8 +1526,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="end"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="10dp"
+                        android:layout_marginEnd="4dp"
+                        android:padding="8dp"
                         android:text="@string/off" />
                 </FrameLayout>
             </LinearLayout>
