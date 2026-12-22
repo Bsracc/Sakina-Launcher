@@ -1,7 +1,8 @@
 # Device Test Plan
 
-**Status: no test in this plan has been run.** Evidence, severity and source files are in
-`BUG_TRIAGE.md`, using the same IDs.
+**Status: no test in this plan has been run step by step.** On 2026-12-23 parts of it were tried on
+an Android 14 emulator; `BUG_TRIAGE.md` marks what was seen. No physical phone has been used.
+Evidence, severity and source files are in that file too, using the same IDs.
 
 Result values: `NOT RUN`, `PASS`, `FAIL`, `BLOCKED`. Replace `NOT RUN` only after carrying out the
 step. Describe what was seen, and attach a recording or logcat to each `FAIL`. "Expected" is what a
@@ -251,10 +252,7 @@ After V-08d and V-08e, check logcat for `ForegroundServiceStartNotAllowedExcepti
 
 ### V-09 Panel size
 
-| ID | Steps | Expected | Actual |
-|---|---|---|---|
-| V-09a | Screenshot Productive at Compact, Comfortable and Full | Three visibly different sizes | NOT RUN |
-| V-09b | Repeat in landscape, if the device allows it | As V-09a | NOT RUN |
+The setting had no effect and was removed, so there is nothing to test.
 
 ### V-10 Default launcher feedback [DESTRUCTIVE] (clears app data)
 

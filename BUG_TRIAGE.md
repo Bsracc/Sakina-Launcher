@@ -3,13 +3,9 @@
 Test steps and results: `DEVICE_TEST_PLAN.md`, using the same IDs. Source paths are under
 `app/src/main/java/app/sakinalauncher/` unless they start with `app/`.
 
-**State on 2026-12-22:** source reviewed and the live MyQuran API queried. No device test has been
-run.
-
-**Fixed in code, device check still open:** V-02.1 and V-03. Before the fix, Robolectric tests
-reproduced both: Settings was closed behind the file picker, and reading an imported `1` threw
-`ClassCastException`. See `SettingsBackupLifecycleTest` and `ConfigBackupTest`. The entries below
-describe the state before the fix. V-02.2 (merge or replace) is unchanged and undecided.
+**State on 2026-12-23:** most entries are fixed in code, see the Status column. Several fixes were
+then watched working on an Android 14 emulator (AOSP image, no Google services). No physical phone
+has been tested. The Details section describes each problem as it was before its fix.
 
 ## How to read this
 
@@ -34,42 +30,50 @@ describe the state before the fix. V-02.2 (merge or replace) is unchanged and un
 | **Product decision** | Works as written; whether that is right is a choice |
 | **Documentation-only** | Only the docs are wrong |
 
-A confirmed bug here is confirmed at the source or API level. Its effect on a device is still
-**NOT RUN**.
+Classification and evidence are as first triaged, before any fix.
 
 **Severity:** S1 app unusable or data lost; S2 main feature fails or gives wrong results;
 S3 feature degraded; S4 minor. Severity assumes the hypothesis is true.
 
 ## Summary
 
-"Test" is NOT RUN for every row except V-02.1 and V-03. "Device" is NOT RUN for every row.
+**Fixed, seen** means the fixed behaviour was watched on the emulator. **Fixed** means covered by
+automated tests or by reading only. **Open** means undecided or unfixed.
 
-| ID | Issue | Classification | Severity | Evidence so far |
-|---|---|---|---|---|
-| V-01.1 | Mindful apps don't open from Home slots or swipes | Likely bug | S2 | Source |
-| V-01.2 | Cancelling a countdown started in the drawer crashes | Needs device verification | S2 | Source |
-| V-01.3 | Pinned shortcuts skip the countdown | Product decision | S4 | Source |
-| V-02.1 | Export and import lose the file picker's result | Likely bug | S1 | Source |
-| V-02.2 | Import merges settings, but the dialog says "replaces" | Product decision | S3 | Source |
-| V-03.1 | Whole-number floats are written without a decimal point | Confirmed bug | S4 alone | Source (app, Android, JSON-java) |
-| V-03.2 | Import saves such a value as an Int | Likely bug | S3 alone | Source |
-| V-03.3 | Reading that value as a float crashes the app | Needs device verification | S1 | Source (app, Android) |
-| V-04.1 | Kemenag monthly request uses a path the API rejects | Confirmed bug | S3 | Source, API |
-| V-04.2 | Monthly parser expects a different response structure | Confirmed bug | S3 | Source, API |
-| V-05.1 | Many places have no offline coordinates | Likely bug | S2 | Source, Estimate |
-| V-05.2 | Substring matching picks the wrong place | Likely bug | S2 | Source |
-| V-05.3 | Unmatched places use Jakarta without saying so | Product decision | S2 | Source |
-| V-05.4 | Computed days are treated as fresh and shown while online | Likely bug | S2 | Source |
-| V-06 | Widgets pinned by other apps are not kept | Likely bug | S3 | Source |
-| V-07 | Timer end is easy to miss without overlay permission | Needs device verification | S2 | Source |
-| V-08.1 | Launcher "Add time" does not open the duration dialog | Likely bug | S4 | Source |
-| V-08.2 | Overlay "Add time" fails on newer Android versions | Needs device verification | S2 | Source |
-| V-08.3 | "Add time" does different things in different places | Product decision | S4 | Source |
-| V-09 | Panel size setting has no effect | Confirmed bug | S3 | Source |
-| V-10.1 | Failure handling for the default launcher can never run | Confirmed bug | S4 | Source |
-| V-10.2 | Setup button does nothing once Android stops asking | Needs device verification | S3 | Source |
-| V-10.3 | No message after the user declines | Product decision | S4 | Source |
-| D-01 | `ARCHITECTURE_REVIEW.md` implied JVM tests can't cover V-03 | Documentation-only (corrected) | S4 | Source |
+| ID | Issue | Classification | Severity | Evidence so far | Status |
+|---|---|---|---|---|---|
+| V-01.1 | Mindful apps don't open from Home slots or swipes | Likely bug | S2 | Source | Fixed, seen |
+| V-01.2 | Cancelling a countdown started in the drawer crashes | Needs device verification | S2 | Source | Fixed, seen (cancel from a Home group) |
+| V-01.3 | Pinned shortcuts skip the countdown | Product decision | S4 | Source | Open |
+| V-02.1 | Export and import lose the file picker's result | Likely bug | S1 | Source | Fixed, seen |
+| V-02.2 | Import merges settings, but the dialog says "replaces" | Product decision | S3 | Source | Open, seen: a theme left at its default is not restored |
+| V-03.1 | Whole-number floats are written without a decimal point | Confirmed bug | S4 alone | Source (app, Android, JSON-java) | Handled on import |
+| V-03.2 | Import saves such a value as an Int | Likely bug | S3 alone | Source | Fixed |
+| V-03.3 | Reading that value as a float crashes the app | Needs device verification | S1 | Source (app, Android) | Fixed |
+| V-04.1 | Kemenag monthly request uses a path the API rejects | Confirmed bug | S3 | Source, API | Fixed |
+| V-04.2 | Monthly parser expects a different response structure | Confirmed bug | S3 | Source, API | Fixed |
+| V-05.1 | Many places have no offline coordinates | Likely bug | S2 | Source, Estimate | Fixed |
+| V-05.2 | Substring matching picks the wrong place | Likely bug | S2 | Source | Fixed |
+| V-05.3 | Unmatched places use Jakarta without saying so | Product decision | S2 | Source | Now labelled as Jakarta |
+| V-05.4 | Computed days are treated as fresh and shown while online | Likely bug | S2 | Source | Fixed |
+| V-06 | Widgets pinned by other apps are not kept | Likely bug | S3 | Source | Fixed |
+| V-07 | Timer end is easy to miss without overlay permission | Needs device verification | S2 | Source | Fixed, seen |
+| V-08.1 | Launcher "Add time" does not open the duration dialog | Likely bug | S4 | Source | Fixed |
+| V-08.2 | Overlay "Add time" fails on newer Android versions | Needs device verification | S2 | Source | Fixed, seen on Android 14 |
+| V-08.3 | "Add time" does different things in different places | Product decision | S4 | Source | Open |
+| V-09 | Panel size setting has no effect | Confirmed bug | S3 | Source | Setting removed |
+| V-10.1 | Failure handling for the default launcher can never run | Confirmed bug | S4 | Source | Fixed |
+| V-10.2 | Setup button does nothing once Android stops asking | Needs device verification | S3 | Source | Fixed. The state where Android no longer asks was not reached |
+| V-10.3 | No message after the user declines | Product decision | S4 | Source | Open |
+| D-01 | `ARCHITECTURE_REVIEW.md` implied JVM tests can't cover V-03 | Documentation-only (corrected) | S4 | Source | Corrected |
+| E-01 | A permission question closes the screen that asked it | Confirmed bug | S2 | Device, Test | Fixed, seen |
+| E-02 | Auto-detect gives up when the phone cannot name the place | Confirmed bug | S2 | Device, Test | Fixed, seen |
+| E-03 | Mindful check mark and message close icon are drawn in the background colour | Confirmed bug | S3 | Device | Fixed, seen |
+| E-04 | "Time's up" popup can vanish without a trace | Confirmed bug | S2 | Device, Test | Fixed |
+
+E entries were found on the emulator on 2026-12-23. E-01: the first timer start and "Auto detect
+location" both ended on Home, and the location was never read. E-04: Android's Settings app hides
+popups, and Android stops the idle service, popup included, after about a minute.
 
 ## Details
 
@@ -302,7 +306,7 @@ on the JVM. Corrected on 2026-12-22.
 
 ## Automated test options
 
-None of these are written. JUnit and Robolectric are already set up. Instrumentation and UI tests
+Ideas from the first triage; many have since been written. JUnit and Robolectric are already set up. Instrumentation and UI tests
 would need new dependencies.
 
 | Type | Covers |
@@ -317,10 +321,11 @@ would need new dependencies.
 ## Open product decisions
 
 1. Should pinned shortcuts to a mindful app also pause? (V-01.3)
-2. Should a countdown continue after the user presses Home? (V-01g in the test plan)
+2. Should a countdown continue after the user presses Home? It is now cancelled. (V-01g in the test
+   plan)
 3. Should import merge or replace settings? (V-02.2)
-4. For a place with no offline coordinates: show nothing, show labelled approximate times, or
-   require a connection? (V-05.3)
+4. A place with no offline coordinates now shows Jakarta's times under Jakarta's name. Every
+   Kemenag place has coordinates, so this needs an unknown name. Is that enough? (V-05.3)
 5. What should "Add time" do everywhere? (V-08.3)
-6. Remove the panel size setting, or restore it? (V-09)
+6. The countdown has a Close and a Cancel button that do the same thing. Keep one?
 7. Should declining the launcher request show a message? (V-10.3)

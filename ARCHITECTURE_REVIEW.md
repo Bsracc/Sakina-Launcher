@@ -31,7 +31,6 @@ after this one keep the original analysis, with outdated figures corrected.
   `ProductiveWidgetStore.updateHeight`, `helper/AppUsageStats.kt`,
   `helper/AppFilterHelper.kt`, `data/DrawerCharacterModel.kt`.
 - **Features with no UI:** note pinning, move-to-todo and undo exist only in `NotePanelStore`.
-- `MainViewModel.launcherResetFailed` is observed but never written.
 - `action_muslimCenterFragment_to_dhikrPagerFragment` is unused; the code navigates by
   destination id.
 - **Placeholders:** `res/xml/accessibility_service_config.xml` names a sample settings
@@ -41,11 +40,6 @@ after this one keep the original analysis, with outdated figures corrected.
 ### Confirmed in code
 The code does what is described here. The effect has not been observed on a device.
 
-- **Mindful launch outside the drawer.** `MainViewModel.launchApp` posts `mindfulLaunchEvent`
-  instead of launching, and only `AppDrawerFragment` observes it. Home slots and swipe apps
-  use the same path.
-- **Panel size has no effect.** `ProductivePanelSize.topSpacerWeight` always returns 0, and
-  `contentHeightFraction` has no callers.
 - **Hidden apps in Private Space.** `getPrivateSpaceApps` does not filter `hiddenApps`.
 - **Legacy hidden-app migration.** `upgradeHiddenApps` appends the user without the `|` that
   `getAppsList` expects.
@@ -53,39 +47,14 @@ The code does what is described here. The effect has not been observed on a devi
   overwrite notes and todos. A failed export shows the "invalid backup" message.
 - **Daily wallpaper retry.** `WallpaperWorker` saves the URL before `setWallpaper` succeeds,
   so the retry sees no change and reports success.
-- **Timer "Add time" in `MainActivity`** opens the panel without a mode, so it opens the
-  last-used tab rather than Timer.
-- **Kemenag month fetch.** `PrayerApi` requests `sholat/jadwal/{id}/{year}/{month}`. The live
-  API returned 404 for `2026/12` and 200 for `2026-12`. That response also has `jadwal` as a
-  date-keyed object, while `PrayerMonthlyResponse` expects a list. Refreshes fall back to the
-  single-day call, so other days come from on-device computation.
-- **Unknown Kemenag cities** use Jakarta's coordinates for computed days
-  (`PrayerOfflineLocations.matchOrJakarta`). This is deliberate and has a test, but the UI
-  does not say so. Substring matching also lets `SOLOK` match `SOLO`.
 - **Countdown time zone.** `MuslimCenterFragment.countdownLabel` uses the device's zone, while
   `PrayerSchedule.nextPrayer` uses the schedule's.
-- **Auto-detect needs a place name.** `PrayerLocationHelper.detectLocation` returns null when
-  geocoding fails, although a comment in `MuslimCenterFragment` says it works offline.
 
 ### Needs device testing
 These are inferred from the code and platform behaviour. Do not treat them as confirmed bugs.
 
-- **Settings export/import** may lose its result: opening the file picker stops
-  `MainActivity`, which pops to Home, and `SettingsFragment` does not set
-  `suppressHomeOnBackground`.
-- **Backup import** may store a whole-number float such as `TEXT_SIZE_SCALE` = 1.0 as an Int,
-  which would crash a later `getFloat`. JVM tests can cover the JSON steps, because their
-  `org.json` also writes `1.0` as `1`; the crash needs Robolectric or a device. See V-03 in
-  `BUG_TRIAGE.md`.
-- **Cancelling the mindful countdown** may crash, because the drawer is popped before
-  `onCancel` calls `requireContext()`.
-- **Pinned widgets** are probably not saved: `PinItemActivity` never allocates or binds an ID.
 - **Home slots** are cleared when the installed check fails, which may include apps in a
   locked Private Space.
-- **"Time's up" without overlay permission** may show only as a quiet notification: its channel
-  is `IMPORTANCE_LOW`, and `canUseFullScreenIntent()` is never checked.
-- **`TimerService`** may hit foreground-service start limits on Android 12+ when "Add time" is
-  used from the overlay.
 - **Release signing.** `release-apk.yml` generates a debug keystore when the runner has none,
   so releases may be signed with different keys and fail to update in place. Compare the
   certificates of two published APKs.
@@ -257,14 +226,14 @@ exactly. Should follow Candidate 1's style.
 
 **Files:** `MainActivity.onActivityResult` and `Constants.REQUEST_CODE_*`;
 `Activity.showLauncherSelector` in `helper/Extensions.kt` and
-`SettingsFragment.toggleLockMode` (`startActivityForResult`); `SettingsFragment`
-(`requestPermissions` / `onRequestPermissionsResult`).
+`SettingsFragment.toggleLockMode` (`startActivityForResult`).
 
 **Problem.** These rely on the deprecated request-code result/permission flow (compiler
 flags them deprecated). It works today but is fragile (manual request-code matching) and
 will eventually be removed. The wallpaper permission (`MainActivity`), the widget flow
-(`NotePanelFragment`) and backup export/import (`SettingsFragment`) already use
-`ActivityResultContracts`, so the codebase is half-migrated.
+(`NotePanelFragment`), backup and the location permission (`SettingsFragment`) already use
+`ActivityResultContracts`, so the codebase is half-migrated. In fragments, use
+`registerForResultKeepingScreen` (`ui/KeepScreenLauncher.kt`) so the screen survives.
 
 **Solution.** Replace each remaining `startActivityForResult` / `requestPermissions` with
 a registered `ActivityResultLauncher`. This also deletes the request-code constants and
