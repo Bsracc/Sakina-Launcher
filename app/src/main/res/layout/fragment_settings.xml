@@ -57,14 +57,17 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
                         android:text="@string/app_name" />
 
                     <ImageView
                         android:id="@+id/appInfo"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:layout_gravity="end|center_vertical"
-                        android:padding="4dp"
+                        android:contentDescription="@string/info"
+                        android:padding="12dp"
                         android:src="@drawable/ic_info" />
                 </FrameLayout>
 
@@ -74,8 +77,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_marginTop="20dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:minWidth="48dp"
                     android:text="@string/set_as_default_launcher" />
 
                 <TextView
@@ -84,10 +89,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="8dp"
-                    android:drawablePadding="8dp"
-                    android:gravity="center"
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:minWidth="48dp"
                     android:text="@string/about_sakina" />
 
                 <TextView
@@ -96,8 +100,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="8dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:minWidth="48dp"
                     android:text="@string/more_features" />
 
             </LinearLayout>
@@ -121,9 +126,9 @@
 
                 <LinearLayout
                     android:id="@+id/prayerProvider"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -153,9 +158,9 @@
 
                 <LinearLayout
                     android:id="@+id/prayerRegion"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -185,9 +190,10 @@
 
                 <LinearLayout
                     android:id="@+id/prayerAutoDetect"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="2dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -235,9 +241,10 @@
 
                 <LinearLayout
                     android:id="@+id/productiveDialogWidth"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="2dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -277,9 +284,10 @@
 
                 <LinearLayout
                     android:id="@+id/productiveModuleNotes"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="2dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -303,10 +311,12 @@
 
                 <LinearLayout
                     android:id="@+id/productiveModuleTodo"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingBottom="3dp"
+                    android:paddingTop="3dp">
 
                     <TextView
                         style="@style/TextSmall"
@@ -329,10 +339,12 @@
 
                 <LinearLayout
                     android:id="@+id/productiveModuleTimer"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingBottom="3dp"
+                    android:paddingTop="3dp">
 
                     <TextView
                         style="@style/TextSmall"
@@ -355,10 +367,12 @@
 
                 <LinearLayout
                     android:id="@+id/productiveModuleWidgets"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingBottom="3dp"
+                    android:paddingTop="3dp">
 
                     <TextView
                         style="@style/TextSmall"
@@ -412,9 +426,9 @@
                     android:textColor="?attr/primaryColorTrans80" />
 
                 <LinearLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:animateLayoutChanges="true"
                     android:orientation="horizontal">
 
@@ -442,9 +456,9 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:animateLayoutChanges="true"
                     android:orientation="horizontal">
 
@@ -472,9 +486,9 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:layout_marginBottom="4dp"
                     android:orientation="horizontal">
 
@@ -502,9 +516,9 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:layout_marginBottom="4dp"
                     android:orientation="horizontal">
 
@@ -552,9 +566,9 @@
                     android:textColor="?attr/primaryColorTrans80" />
 
                 <LinearLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -581,9 +595,9 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -610,9 +624,10 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="2dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -662,9 +677,9 @@
                     android:text="@string/home_screen" />
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:animateLayoutChanges="true"
                     android:clipChildren="false"
                     android:clipToPadding="false">
@@ -816,9 +831,9 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         style="@style/TextSmall"
@@ -838,17 +853,14 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="end|bottom"
                         android:layout_marginEnd="4dp"
-                        android:gravity="end|center_vertical"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
                         android:padding="8dp"
                         tools:text="2" />
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         style="@style/TextSmall"
@@ -871,9 +883,9 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:animateLayoutChanges="true">
 
                     <TextView
@@ -948,9 +960,9 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:animateLayoutChanges="true"
                     android:clipChildren="false"
                     android:clipToPadding="false">
@@ -1052,9 +1064,9 @@
 
                 <FrameLayout
                     android:id="@+id/screenTimeLayout"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:layout_marginBottom="4dp"
                     android:clipChildren="false"
                     android:clipToPadding="false">
@@ -1104,9 +1116,9 @@
                     android:text="@string/appearance" />
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         style="@style/TextSmall"
@@ -1130,9 +1142,11 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp">
+                    android:paddingBottom="3dp"
+                    android:paddingTop="3dp">
 
                     <TextView
                         android:id="@+id/dailyWallpaperUrl"
@@ -1140,6 +1154,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="48dp"
                         android:paddingVertical="8dp"
                         android:text="@string/daily_wallpaper_update" />
 
@@ -1148,16 +1164,16 @@
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="end|bottom"
+                        android:layout_gravity="end|center_vertical"
                         android:layout_marginEnd="4dp"
                         android:padding="8dp"
                         android:text="@string/off" />
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         style="@style/TextSmall"
@@ -1180,9 +1196,10 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp">
+                    android:layout_marginTop="4dp">
 
                     <TextView
                         style="@style/TextSmall"
@@ -1205,9 +1222,9 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:animateLayoutChanges="true">
 
                     <TextView
@@ -1282,9 +1299,9 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         style="@style/TextSmall"
@@ -1307,9 +1324,9 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:layout_marginBottom="4dp"
                     android:animateLayoutChanges="true"
                     android:clipChildren="false"
@@ -1401,14 +1418,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="4dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:minWidth="48dp"
                     android:text="@string/gestures" />
 
                 <LinearLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -1435,9 +1453,9 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <TextView
@@ -1465,9 +1483,9 @@
 
                 <FrameLayout
                     android:id="@+id/flSwipeDown"
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:animateLayoutChanges="true"
                     android:orientation="horizontal"
                     android:visibility="gone">
@@ -1535,10 +1553,10 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_marginTop="12dp"
                     android:visibility="visible">
 
                     <TextView
@@ -1561,10 +1579,10 @@
                 </FrameLayout>
 
                 <FrameLayout
+                    style="@style/SettingsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_marginTop="12dp"
                     android:visibility="visible">
 
                     <TextView

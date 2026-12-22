@@ -421,6 +421,26 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.swipeLeftApp.setOnLongClickListener(this)
         binding.swipeRightApp.setOnLongClickListener(this)
         binding.toggleLock.setOnLongClickListener(this)
+
+        listOf(
+            binding.homeAppsNum, binding.appGroupsValue, binding.autoShowKeyboard,
+            binding.screenTimeOnOff, binding.screenTimeGoalValue, binding.dateTime,
+            binding.alignment, binding.statusBar, binding.dailyWallpaper, binding.solidBackground,
+            binding.appThemeText, binding.languageText, binding.fontText, binding.textSizeValue,
+            binding.swipeLeftApp, binding.swipeRightApp, binding.swipeDownAction,
+            binding.toggleLock, binding.homeButtonRecents, binding.mindfulLaunchToggle,
+            binding.mindfulLaunchDelay, binding.mindfulAppsValue, binding.overlayPermissionValue,
+            binding.exportConfig, binding.importConfig,
+        ).forEach { useWholeRow(it) }
+    }
+
+    /** The label becomes part of the touch target, and TalkBack reads it with the value. */
+    private fun useWholeRow(value: View) {
+        val row = value.parent as View
+        row.setOnClickListener { onClick(value) }
+        if (value.isLongClickable) row.setOnLongClickListener { onLongClick(value) }
+        value.isClickable = false
+        value.isLongClickable = false
     }
 
     private fun initObservers() {

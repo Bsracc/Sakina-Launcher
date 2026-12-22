@@ -188,6 +188,13 @@
         <item name="android:textAllCaps">true</item>
     </style>
 
+    <!-- One Settings row. The gap between rows is padding, so it belongs to the touch target. -->
+    <style name="SettingsRow">
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:foreground">?android:attr/selectableItemBackground</item>
+    </style>
+
     <style name="TextSmallLight" parent="TextSmall">
         <item name="android:fontFamily">@font/poppins_light</item>
         <item name="android:textColor">@drawable/text_colors_light</item>
