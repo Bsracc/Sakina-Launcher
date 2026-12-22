@@ -971,7 +971,6 @@ class NotePanelFragment : Fragment() {
         val currentSeconds = timerSession.remainingSeconds
         val minutesInput = AppCompatEditText(context).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-            hint = getString(R.string.minutes)
             setText((currentSeconds / 60L).toString())
             setSelectAllOnFocus(true)
             setBackgroundResource(R.drawable.bg_note_composer)
@@ -980,25 +979,18 @@ class NotePanelFragment : Fragment() {
         }
         val secondsInput = AppCompatEditText(context).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-            hint = getString(R.string.seconds)
             setText((currentSeconds % 60L).toString())
             setSelectAllOnFocus(true)
             setBackgroundResource(R.drawable.bg_note_composer)
             val pad = dp(14)
             setPadding(pad, pad, pad, pad)
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            )
-            lp.topMargin = dp(10)
-            layoutParams = lp
         }
 
         val view = layoutInflater.inflate(R.layout.dialog_app_input, null)
         view.findViewById<TextView>(R.id.dialogTitle).setText(R.string.duration)
         val container = view.findViewById<LinearLayout>(R.id.dialogInputContainer)
-        container.addView(minutesInput)
-        container.addView(secondsInput)
+        container.addLabelled(R.string.minutes, minutesInput)
+        container.addLabelled(R.string.seconds, secondsInput)
         val positive = view.findViewById<TextView>(R.id.dialogPositive)
         val negative = view.findViewById<TextView>(R.id.dialogNegative)
         positive.setText(R.string.save)
@@ -1025,6 +1017,17 @@ class NotePanelFragment : Fragment() {
             dialog.dismiss()
         }
         dialog.show()
+    }
+
+    private fun LinearLayout.addLabelled(label: Int, input: AppCompatEditText) {
+        input.id = View.generateViewId()
+        val text = TextView(context, null, 0, R.style.TextSmall).apply {
+            setText(label)
+            labelFor = input.id
+            setPadding(0, dp(10), 0, dp(4))
+        }
+        addView(text)
+        addView(input)
     }
 
     private fun formatTimer(millis: Long): String {
