@@ -11,7 +11,7 @@
     android:id="@+id/appHideLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/primaryShadeDarkColor"
+    android:background="@drawable/bg_glass_inset"
     android:clickable="true"
     android:focusable="true"
     android:gravity="end|center_vertical">
@@ -105,6 +105,7 @@
         android:paddingHorizontal="4dp"
         android:text="@string/close"
         android:textSize="12sp"
+        app:drawableTint="?attr/primaryColor"
         app:drawableTopCompat="@drawable/ic_close" />
 
 </LinearLayout>

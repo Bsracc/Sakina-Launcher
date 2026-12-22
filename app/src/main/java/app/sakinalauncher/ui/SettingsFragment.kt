@@ -1106,13 +1106,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.swipeRightApp.text = swipeTargetSummary(isLeft = false)
         binding.swipeLeftApp.setTextColor(
             requireContext().getColorFromAttr(
-                if (prefs.swipeLeftTarget == Constants.SwipeTarget.OFF) R.attr.primaryColorTrans50
+                if (prefs.swipeLeftTarget == Constants.SwipeTarget.OFF) R.attr.primaryColorTrans80
                 else R.attr.primaryColor
             )
         )
         binding.swipeRightApp.setTextColor(
             requireContext().getColorFromAttr(
-                if (prefs.swipeRightTarget == Constants.SwipeTarget.OFF) R.attr.primaryColorTrans50
+                if (prefs.swipeRightTarget == Constants.SwipeTarget.OFF) R.attr.primaryColorTrans80
                 else R.attr.primaryColor
             )
         )

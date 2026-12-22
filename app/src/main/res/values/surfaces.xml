@@ -26,7 +26,8 @@
       Worst case is the wallpaper that fights the theme — pure white behind a dark
       theme, pure black behind a light one — and, for the light theme, also pure white,
       where a white scrim saturates:
-        dark  : ink on well 10.7:1, ink on card 4.7:1, card/pane 1.32, well/pane 1.72
+        dark  : ink on well 13.0:1, ink on card 6.1:1, card/pane 1.38, well/pane 1.53
+                (calculated for the 70% scrim, not measured on a device)
         light : ink on well  8.1:1, ink on card 13.6:1, card/pane 1.36, well/pane 1.23
     -->
 
@@ -45,7 +46,7 @@
          inside, on every wallpaper from black to white, while black ink on it still
          scores at least 9.0:1.
 
-         The scrim is heavier than the dark theme's (86% vs 62%) and that asymmetry is
+         The scrim is heavier than the dark theme's (86% vs 70%) and that asymmetry is
          the point. Behind a panel the wallpaper is blurred and crushed towards mid-grey,
          so at 70% the "light" pane measured luminance 0.475 on device: a grey card, not
          a light sheet. 86% brings it to 0.69, which reads as paper. A dark theme has no
@@ -62,7 +63,8 @@
     <color name="hairlineOnLight">#3D000000</color>
 
     <!-- Dark theme: white ink -> dark panels. -->
-    <color name="scrimOnDark">#9E000000</color>
+    <!-- 70%: at 62%, dimmed ink on a card over a white wallpaper was 3.7:1. -->
+    <color name="scrimOnDark">#B3000000</color>
     <color name="glassSunkenOnDark">#5B000000</color>
     <color name="glassRaisedOnDark">#1EFFFFFF</color>
     <color name="glassActiveOnDark">#E6FFFFFF</color>

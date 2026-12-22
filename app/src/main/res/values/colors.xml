@@ -39,9 +39,6 @@
     <!--Same surface while the screen behind is blurred (helper/GlassBlur.kt)-->
     <color name="dialogGlass">#A6FAFAFC</color>
 
-    <!--Settings dim scrim: darkens the wallpaper while the settings screen is open-->
-    <color name="settingsDimScrim">#B3000000</color>
-
     <!--Drawer sublabel ink for e-ink displays, where translucent tints smear-->
     <color name="eink_text">#8C8C8C</color>
 

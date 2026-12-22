@@ -384,11 +384,7 @@ class AppDrawerAdapter(
             if (sublabel.isNotEmpty()) {
                 appTitleSub.text = sublabel
                 appTitleSub.gravity = appLabelGravity
-                appTitleSub.setTextColor(
-                    root.context.getColorFromAttr(
-                        if (appModel is AppModel.Group) R.attr.primaryColorTrans80 else R.attr.primaryColorTrans50
-                    )
-                )
+                appTitleSub.setTextColor(root.context.getColorFromAttr(R.attr.primaryColorTrans80))
                 if (root.context.isEinkDisplay()) {
                     appTitleSub.setTextColor(
                         ContextCompat.getColor(root.context, R.color.eink_text)
