@@ -46,7 +46,6 @@ import app.sakinalauncher.data.TimerKeys
 import app.sakinalauncher.data.TimerSession
 import app.sakinalauncher.data.TodoItem
 import app.sakinalauncher.databinding.FragmentNotePanelBinding
-import app.sakinalauncher.helper.AppDialog
 import app.sakinalauncher.helper.ProductiveWidgetHostHelper
 import app.sakinalauncher.helper.applyGlassInk
 import app.sakinalauncher.helper.hideKeyboard
@@ -619,7 +618,7 @@ class NotePanelFragment : Fragment() {
         val negative = view.findViewById<TextView>(R.id.dialogNegative)
         positive.setText(R.string.remove)
         negative.setText(R.string.close)
-        val dialog = AppDialog.create(requireContext(), view, widthScale = prefs.productiveDialogWidthScale)
+        val dialog = screenDialog(view, widthScale = prefs.productiveDialogWidthScale)
         negative.setOnClickListener { dialog.dismiss() }
         positive.setOnClickListener {
             widgetHost?.deleteId(appWidgetId)
@@ -938,8 +937,7 @@ class NotePanelFragment : Fragment() {
         positive.setText(R.string.timer_add_time)
         negative.setText(R.string.close)
 
-        val dialog = AppDialog.create(
-            requireContext(),
+        val dialog = screenDialog(
             view,
             matchHeight = true,
         )
@@ -998,8 +996,7 @@ class NotePanelFragment : Fragment() {
         positive.setText(R.string.save)
         negative.setText(R.string.close)
 
-        val dialog = AppDialog.create(
-            context,
+        val dialog = screenDialog(
             view,
             widthScale = prefs.productiveDialogWidthScale,
             onShow = { minutesInput.showKeyboard() },
@@ -1081,8 +1078,7 @@ class NotePanelFragment : Fragment() {
         positive.setText(R.string.save)
         negative.setText(R.string.close)
 
-        val dialog = AppDialog.create(
-            requireContext(),
+        val dialog = screenDialog(
             view,
             widthScale = prefs.productiveDialogWidthScale,
             onShow = { input.showKeyboard() },

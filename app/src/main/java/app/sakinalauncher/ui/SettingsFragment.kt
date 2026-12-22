@@ -45,7 +45,6 @@ import app.sakinalauncher.data.muslim.PrayerProvider
 import app.sakinalauncher.data.muslim.PrayerTimeRepository
 import app.sakinalauncher.data.muslim.PrayerTimeStore
 import app.sakinalauncher.databinding.FragmentSettingsBinding
-import app.sakinalauncher.helper.AppDialog
 import app.sakinalauncher.helper.ScreenTimeGoal
 import app.sakinalauncher.helper.addSystemBarInsetsPadding
 import app.sakinalauncher.helper.animateAlpha
@@ -59,7 +58,6 @@ import app.sakinalauncher.helper.isTablet
 import app.sakinalauncher.helper.openAppInfo
 import app.sakinalauncher.helper.openUrl
 import app.sakinalauncher.helper.PrayerLocationHelper
-import app.sakinalauncher.helper.showAppListDialog
 import app.sakinalauncher.helper.showToast
 import app.sakinalauncher.listener.DeviceAdmin
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +71,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private lateinit var prefs: Prefs
     private lateinit var groupDialogs: AppGroupDialogs
-    private var importDialog: android.app.Dialog? = null
     private lateinit var prayerStore: PrayerTimeStore
     private lateinit var prayerRepository: PrayerTimeRepository
     private lateinit var viewModel: MainViewModel
@@ -737,7 +734,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun showLanguagePicker() {
         val tags = arrayOf("en", "in")
         val labels = listOf(getString(R.string.language_english), getString(R.string.language_indonesian))
-        requireContext().showAppListDialog(getString(R.string.language), labels) { which ->
+        showScreenListDialog(getString(R.string.language), labels) { which ->
             // setApplicationLocales restarts the activity on API 33+, and the restart can
             // land before this lambda finishes. Touching `binding` afterwards then hit a
             // destroyed view (NPE in populateLanguage); the recreated fragment repopulates
@@ -775,7 +772,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             getString(R.string.dialog_width_90),
             getString(R.string.dialog_width_100),
         )
-        requireContext().showAppListDialog(getString(R.string.productive_dialog_width), labels) { which ->
+        showScreenListDialog(getString(R.string.productive_dialog_width), labels) { which ->
             prefs.productiveDialogWidthScale = scales[which]
             populateProductiveSettings()
             // Immediate preview so the chosen % is obviously different.
@@ -793,7 +790,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val negative = view.findViewById<TextView>(R.id.dialogNegative)
         positive.setText(R.string.close)
         negative.isVisible = false
-        val dialog = AppDialog.create(requireContext(), view, widthScale = scale)
+        val dialog = screenDialog(view, widthScale = scale)
         positive.setOnClickListener { dialog.dismiss() }
         dialog.show()
     }
@@ -818,7 +815,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val labels = values.map {
             app.sakinalauncher.helper.FontHelper.labelFor(requireContext(), it)
         }
-        requireContext().showAppListDialog(getString(R.string.font), labels) { which ->
+        showScreenListDialog(getString(R.string.font), labels) { which ->
             if (prefs.fontFamily != values[which]) {
                 prefs.fontFamily = values[which]
                 populateFontText()
@@ -891,7 +888,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             getString(R.string.mindful_launch_delay_4),
             getString(R.string.mindful_launch_delay_5),
         )
-        requireContext().showAppListDialog(getString(R.string.mindful_launch_delay), labels) { which ->
+        showScreenListDialog(getString(R.string.mindful_launch_delay), labels) { which ->
             prefs.mindfulDelaySeconds = values[which]
             populateMindfulSettings()
         }
@@ -921,7 +918,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             "30m", "1h", "1h 30m", "2h", "3h", "4h", "5h", "6h"
         )
         val minutes = listOf(0, 30, 60, 90, 120, 180, 240, 300, 360)
-        requireContext().showAppListDialog(getString(R.string.screen_time_goal_target), options) { which ->
+        showScreenListDialog(getString(R.string.screen_time_goal_target), options) { which ->
             val selected = minutes[which]
             prefs.dailyScreenTimeGoalMinutes = selected
             populateScreenTimeGoal()
@@ -962,14 +959,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val negative = dialogView.findViewById<TextView>(R.id.dialogNegative)
         positive.setText(R.string.import_config_confirm_import)
         negative.setText(R.string.close)
-        val dialog = AppDialog.create(requireContext(), dialogView)
+        val dialog = screenDialog(dialogView)
         positive.setOnClickListener {
             dialog.dismiss()
             performImport(uri)
         }
         negative.setOnClickListener { dialog.dismiss() }
         dialog.show()
-        importDialog = dialog
     }
 
     private fun performImport(uri: Uri) {
@@ -1112,7 +1108,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             Constants.SwipeTarget.OFF,
         )
         val labels = targetValues.map { swipeTargetLabel(it) }
-        requireContext().showAppListDialog(
+        showScreenListDialog(
             getString(if (isLeft) R.string.swipe_left_for else R.string.swipe_right_for),
             labels,
         ) { which ->
@@ -1181,7 +1177,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun showPrayerProviderPicker() {
         val providers = arrayOf(PrayerProvider.KEMENAG, PrayerProvider.GLOBAL)
         val labels = listOf(getString(R.string.prayer_provider_kemenag), getString(R.string.prayer_provider_global))
-        requireContext().showAppListDialog(getString(R.string.prayer_source_setting), labels) { which ->
+        showScreenListDialog(getString(R.string.prayer_source_setting), labels) { which ->
             prayerStore.provider = providers[which]
             prayerStore.autoDetectLocation = false
             populatePrayerRegion()
@@ -1240,7 +1236,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             )
             cityList.adapter = adapter
 
-            val dialog = AppDialog.create(requireContext(), dialogView, matchHeight = true)
+            val dialog = screenDialog(dialogView, matchHeight = true)
 
             searchInput.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -1300,7 +1296,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             locations.map { "${it.label}, ${it.country}" }.toMutableList()
         )
         cityList.adapter = adapter
-        val dialog = AppDialog.create(requireContext(), dialogView, matchHeight = true)
+        val dialog = screenDialog(dialogView, matchHeight = true)
         fun filteredLocations(): List<GlobalPrayerLocation> {
             val query = searchInput.text.toString().lowercase()
             return if (query.isBlank()) locations else locations.filter {
@@ -1435,9 +1431,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     override fun onDestroyView() {
         groupDialogs.dismiss()
-        // Left open over Home, its Import button would silently do nothing.
-        importDialog?.dismiss()
-        importDialog = null
         super.onDestroyView()
         _binding = null
     }
