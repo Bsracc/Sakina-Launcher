@@ -58,7 +58,7 @@ automated tests or by reading only. **Open** means undecided or unfixed.
 | V-05.4 | Computed days are treated as fresh and shown while online | Likely bug | S2 | Source | Fixed |
 | V-06 | Widgets pinned by other apps are not kept | Likely bug | S3 | Source | Fixed |
 | V-07 | Timer end is easy to miss without overlay permission | Needs device verification | S2 | Source | Fixed, seen |
-| V-08.1 | Launcher "Add time" does not open the duration dialog | Likely bug | S4 | Source | Fixed |
+| V-08.1 | Launcher "Add time" does not open the duration dialog | Likely bug | S4 | Source | Fixed, seen |
 | V-08.2 | Overlay "Add time" fails on newer Android versions | Needs device verification | S2 | Source | Fixed, seen on Android 14 |
 | V-08.3 | "Add time" does different things in different places | Product decision | S4 | Source | Open |
 | V-09 | Panel size setting has no effect | Confirmed bug | S3 | Source | Setting removed |
@@ -69,11 +69,17 @@ automated tests or by reading only. **Open** means undecided or unfixed.
 | E-01 | A permission question closes the screen that asked it | Confirmed bug | S2 | Device, Test | Fixed, seen |
 | E-02 | Auto-detect gives up when the phone cannot name the place | Confirmed bug | S2 | Device, Test | Fixed, seen |
 | E-03 | Mindful check mark and message close icon are drawn in the background colour | Confirmed bug | S3 | Device | Fixed, seen |
-| E-04 | "Time's up" popup can vanish without a trace | Confirmed bug | S2 | Device, Test | Fixed |
+| E-04 | "Time's up" popup can vanish without a trace | Confirmed bug | S2 | Device, Test | Fixed, seen |
+| E-05 | A Productive or Settings dialog outlives its screen and crashes the app | Confirmed bug | S1 | Device, Test | Fixed, seen |
+| E-06 | A drawer row can show and open another app while the list changes | Confirmed bug | S2 | Test | Fixed |
+| E-07 | Pausing an app below a group or during a search does not show its check mark | Confirmed bug | S3 | Test | Fixed, seen |
+| E-08 | Most Settings rows react only on the small value at the right | Confirmed bug | S3 | Device, Test | Fixed, seen |
+| E-09 | Field hints, empty checkboxes and small captions are too faint or too small | Confirmed bug | S3 | Measured | Fixed, seen in the light theme |
 
 E entries were found on the emulator on 2026-12-23. E-01: the first timer start and "Auto detect
 location" both ended on Home, and the location was never read. E-04: Android's Settings app hides
-popups, and Android stops the idle service, popup included, after about a minute.
+popups, and Android stops the idle service, popup included, after about a minute. E-05: open the
+timer duration, press Home, press Save. E-06 also made the group deletion test fail now and then.
 
 ## Details
 
