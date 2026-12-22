@@ -27,7 +27,7 @@
         app:navGraph="@navigation/nav_graph"
         tools:ignore="FragmentTagUsage" />
 
-    <FrameLayout
+    <app.sakinalauncher.ui.view.FrostedOverlay
         android:id="@+id/messageLayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -104,5 +104,5 @@
 
         </LinearLayout>
 
-    </FrameLayout>
+    </app.sakinalauncher.ui.view.FrostedOverlay>
 </FrameLayout>

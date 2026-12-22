@@ -1564,7 +1564,7 @@
 
     </ScrollView>
 
-    <FrameLayout
+    <app.sakinalauncher.ui.view.FrostedOverlay
         android:id="@+id/accessibilityLayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -1643,6 +1643,6 @@
 
         </LinearLayout>
 
-    </FrameLayout>
+    </app.sakinalauncher.ui.view.FrostedOverlay>
 
 </FrameLayout>

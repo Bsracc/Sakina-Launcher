@@ -21,6 +21,7 @@ import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.sakinalauncher.R
+import app.sakinalauncher.helper.GlassBlur
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.MainActivity
 
@@ -230,6 +231,7 @@ class TimerService : Service() {
         ).apply {
             gravity = Gravity.CENTER
         }
+        GlassBlur.frostPopup(lp, view.findViewById(R.id.dialogCard))
 
         negative.setOnClickListener {
             dismissOverlay()

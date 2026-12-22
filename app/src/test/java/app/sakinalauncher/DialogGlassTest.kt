@@ -3,20 +3,27 @@ package app.sakinalauncher
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.RenderNode
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.AfterClass
+import org.junit.BeforeClass
 import org.junit.Test
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.Implements
+import org.robolectric.util.ReflectionHelpers
 import java.util.concurrent.Executor
 import java.util.function.Consumer
 
@@ -53,8 +60,19 @@ class SwitchableBlur {
 }
 
 /** Dialogs are glass while the system can blur behind them, and near-opaque while it cannot. */
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(shadows = [RecordingLauncherApps::class, SwitchableBlur::class])
 class DialogGlassTest : LauncherFlowTest() {
+
+    companion object {
+        /** One object per process: another test class may have made it without the shadow. */
+        @BeforeClass
+        @AfterClass
+        @JvmStatic
+        fun forgetSystemBlur() = ReflectionHelpers.setStaticField(
+            Class.forName("android.view.CrossWindowBlurListeners"), "sInstance", null
+        )
+    }
 
     private fun openFontChoices(blur: Boolean) {
         SwitchableBlur.reset(blur)
@@ -115,10 +133,61 @@ class DialogGlassTest : LauncherFlowTest() {
     @Test
     fun darkGlassIsReadableOnAnyWallpaper() = assertReadable(Configuration.UI_MODE_NIGHT_YES, Color.WHITE)
 
+    @Test
+    fun lightPanelsAreReadableOnAnyWallpaper() = assertPanelsReadable(Configuration.UI_MODE_NIGHT_NO)
+
+    @Test
+    fun darkPanelsAreReadableOnAnyWallpaper() = assertPanelsReadable(Configuration.UI_MODE_NIGHT_YES)
+
+    /** Every full-screen panel, bare and with a card or a well on it, down to dimmed text. */
+    private fun assertPanelsReadable(night: Int) {
+        val context = themed(night)
+        listOf(Color.BLACK, Color.WHITE).forEach { wallpaper ->
+            val panel = ColorUtils.compositeColors(themeColor(context, R.attr.glassScrim), wallpaper)
+            val card = ColorUtils.compositeColors(themeColor(context, R.attr.glassRaised), panel)
+            val well = ColorUtils.compositeColors(themeColor(context, R.attr.glassSunken), panel)
+            listOf(panel, card, well).forEach {
+                assertContrast(4.5, themeColor(context, R.attr.primaryColorTrans80), it)
+            }
+        }
+    }
+
+    @Test
+    fun messageCardOverHomeIsGlass() = assertOverlayFrosts(
+        activity.findViewById(R.id.messageLayout), activity.findViewById(R.id.nav_host_fragment)
+    )
+
+    @Test
+    fun accessibilityCardInSettingsIsGlass() {
+        navController().navigate(R.id.settingsFragment)
+        settle()
+        assertOverlayFrosts(activity.findViewById(R.id.accessibilityLayout), activity.findViewById(R.id.scrollView))
+    }
+
+    private fun assertOverlayFrosts(overlay: ViewGroup, behind: View) {
+        overlay.visibility = View.VISIBLE
+        settle()
+        assertTrue(hasEffect(behind))
+        val card = overlay.getChildAt(0).background as GradientDrawable
+        assertTrue(Color.alpha(card.color!!.defaultColor) < 200)
+
+        // Reading the effect removed it, so show the card again before hiding it.
+        overlay.visibility = View.GONE
+        overlay.visibility = View.VISIBLE
+        overlay.visibility = View.GONE
+        settle()
+        assertFalse(hasEffect(behind))
+    }
+
+    /** Views have no getter for it; the node reports whether removing it changed anything. Removes it. */
+    private fun hasEffect(view: View): Boolean {
+        val node = ReflectionHelpers.getField<RenderNode>(view, "mRenderNode")
+        return node.setRenderEffect(null)
+    }
+
     /** Blur leaves flat colour, so black and white are the two ends of what can be behind. */
     private fun assertReadable(night: Int, ink: Int) {
-        val themed = Configuration(app.resources.configuration).apply { uiMode = night }
-        val context = ContextThemeWrapper(app.createConfigurationContext(themed), R.style.AppTheme)
+        val context = themed(night)
         assertEquals(ink, themeColor(context, R.attr.primaryColor))
         val glass = ContextCompat.getColor(context, R.color.dialogGlass)
         val dim = ResourcesCompat.getFloat(context.resources, R.dimen.dialog_glass_dim)
@@ -128,6 +197,11 @@ class DialogGlassTest : LauncherFlowTest() {
             assertContrast(7.0, themeColor(context, R.attr.primaryColor), card)
             assertContrast(4.5, themeColor(context, R.attr.primaryColorTrans80), card)
         }
+    }
+
+    private fun themed(night: Int): Context {
+        val config = Configuration(app.resources.configuration).apply { uiMode = night }
+        return ContextThemeWrapper(app.createConfigurationContext(config), R.style.AppTheme)
     }
 
     private fun assertContrast(least: Double, ink: Int, card: Int) {
