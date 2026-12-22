@@ -83,15 +83,11 @@
             android:padding="20dp">
 
             <TextView
-                style="@style/TextSmallLight"
+                style="@style/TextSectionTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:alpha="0.8"
                 android:gravity="center"
-                android:letterSpacing="0.18"
-                android:text="@string/prayer_times"
-                android:textAllCaps="true"
-                android:textSize="10sp" />
+                android:text="@string/prayer_times" />
 
             <!-- Hero: next prayer, big time, countdown -->
             <LinearLayout
@@ -133,13 +129,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:alpha="0.8"
                     android:gravity="center"
-                    android:letterSpacing="0.14"
                     android:maxLines="1"
                     android:text="@string/next_prayer"
-                    android:textAllCaps="true"
-                    android:textSize="10sp" />
+                    android:textColor="?attr/primaryColor"
+                    android:textSize="14sp" />
 
             </LinearLayout>
 
@@ -327,11 +321,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:alpha="0.78"
                 android:gravity="center"
                 android:maxLines="2"
                 android:minHeight="44dp"
                 android:text="@string/set_location_placeholder"
+                android:textColor="?attr/primaryColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -339,9 +333,9 @@
                 style="@style/TextSmallLight"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:alpha="0.75"
                 android:gravity="center"
                 android:maxLines="2"
+                android:textColor="?attr/primaryColor"
                 android:textSize="12sp"
                 tools:text="Calculated offline - MWL" />
 
@@ -349,16 +343,12 @@
 
         <!-- ============================ DZIKIR SECTION ============================ -->
         <TextView
-            style="@style/TextSmallLight"
+            style="@style/TextSectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
             android:layout_marginBottom="10dp"
-            android:alpha="0.85"
-            android:letterSpacing="0.18"
-            android:text="@string/dzikir_section_title"
-            android:textAllCaps="true"
-            android:textSize="11sp" />
+            android:text="@string/dzikir_section_title" />
 
         <LinearLayout
             android:id="@+id/dhikrRow"
@@ -399,12 +389,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:alpha="0.6"
                     android:gravity="center"
-                    android:letterSpacing="0.14"
                     android:text="@string/dhikr_readings_short"
-                    android:textAllCaps="true"
-                    android:textSize="9sp" />
+                    android:textColor="?attr/primaryColor"
+                    android:textSize="12sp" />
 
                 <TextView
                     style="@style/TextMedium"
@@ -450,12 +438,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:alpha="0.6"
                     android:gravity="center"
-                    android:letterSpacing="0.14"
                     android:text="@string/dhikr_readings_short"
-                    android:textAllCaps="true"
-                    android:textSize="9sp" />
+                    android:textColor="?attr/primaryColor"
+                    android:textSize="12sp" />
 
                 <TextView
                     style="@style/TextMedium"
@@ -501,12 +487,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:alpha="0.6"
                     android:gravity="center"
-                    android:letterSpacing="0.14"
                     android:text="@string/dhikr_readings_short"
-                    android:textAllCaps="true"
-                    android:textSize="9sp" />
+                    android:textColor="?attr/primaryColor"
+                    android:textSize="12sp" />
 
                 <TextView
                     style="@style/TextMedium"
@@ -528,11 +512,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:alpha="0.8"
             android:gravity="center"
             android:minHeight="44dp"
             android:padding="10dp"
             android:text="@string/dzikir_source"
+            android:textColor="?attr/primaryColor"
             android:textSize="12sp" />
 
     </LinearLayout>

@@ -164,7 +164,7 @@
                 android:shadowDy="0"
                 android:shadowRadius="0"
                 android:textColor="?attr/primaryColor"
-                android:textSize="11sp"
+                android:textSize="13sp"
                 tools:text="Read 3 times" />
 
             <!-- Arabic: natural size inside scrollable card (autoSize needs fixed height). -->
@@ -191,17 +191,12 @@
 
             <!-- Transliteration -->
             <TextView
-                style="@style/TextSmallBold"
+                style="@style/TextSectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="start"
                 android:layout_marginTop="10dp"
-                android:alpha="0.5"
-                android:letterSpacing="0.18"
-                android:text="@string/dhikr_section_translit"
-                android:textAllCaps="true"
-                android:textColor="?attr/primaryColor"
-                android:textSize="10sp" />
+                android:text="@string/dhikr_section_translit" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/latin"
@@ -216,17 +211,12 @@
 
             <!-- Meaning -->
             <TextView
-                style="@style/TextSmallBold"
+                style="@style/TextSectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="start"
                 android:layout_marginTop="10dp"
-                android:alpha="0.5"
-                android:letterSpacing="0.18"
-                android:text="@string/dhikr_section_meaning"
-                android:textAllCaps="true"
-                android:textColor="?attr/primaryColor"
-                android:textSize="10sp" />
+                android:text="@string/dhikr_section_meaning" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/meaning"
@@ -234,8 +224,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:alpha="0.85"
                 android:lineSpacingExtra="2dp"
+                android:textColor="?attr/primaryColor"
                 android:textSize="14sp"
                 tools:text="With the name of Allah..." />
 
@@ -298,12 +288,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="7dp"
-                    android:alpha="0.6"
-                    android:letterSpacing="0.14"
                     android:text="@string/dhikr_tap_to_count"
-                    android:textAllCaps="true"
                     android:textColor="?attr/primaryColor"
-                    android:textSize="10sp" />
+                    android:textSize="12sp" />
 
             </LinearLayout>
 
