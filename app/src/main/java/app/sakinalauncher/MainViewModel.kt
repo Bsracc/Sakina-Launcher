@@ -57,7 +57,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val hiddenApps = MutableLiveData<List<AppModel>?>()
     val appGroups = MutableLiveData<List<AppModel.Group>>()
     val isSakinaDefault = MutableLiveData<Boolean>()
-    val launcherResetFailed = MutableLiveData<Boolean>()
     val homeAppAlignment = MutableLiveData<Int>()
     val screenTimeValue = MutableLiveData<String>()
     val screenTimeGoalEvent = SingleLiveEvent<String>()

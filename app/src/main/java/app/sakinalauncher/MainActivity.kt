@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Dialog
 import android.app.WallpaperManager
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -21,6 +22,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
@@ -72,6 +74,7 @@ class MainActivity : AppCompatActivity() {
     private var timerJob: Job? = null
     private var wallpaperLoadJob: Job? = null
     private var mindfulCountdown: Dialog? = null
+    private var launcherRequestedAt = 0L
 
     /** Cached default-launcher answer — see [isDefaultLauncherCached]. */
     private var cachedIsDefault: Boolean? = null
@@ -258,14 +261,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initObservers(viewModel: MainViewModel) {
-        viewModel.launcherResetFailed.observe(this) {
-            openLauncherChooser(it)
-        }
         viewModel.resetLauncherLiveData.observe(this) {
             if (isDefaultLauncher() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
                 resetLauncherViaFakeActivity()
-            else
+            else {
+                launcherRequestedAt = SystemClock.elapsedRealtime()
                 showLauncherSelector(Constants.REQUEST_CODE_LAUNCHER_SELECTOR)
+            }
         }
         viewModel.checkForMessages.observe(this) {
             checkForMessages()
@@ -596,10 +598,11 @@ class MainActivity : AppCompatActivity() {
         return sample
     }
 
-    private fun openLauncherChooser(resetFailed: Boolean) {
-        if (resetFailed) {
-            val intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
-            startActivity(intent)
+    private fun openDefaultAppsSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            showToast(getString(R.string.unable_to_open_app))
         }
     }
 
@@ -646,6 +649,10 @@ class MainActivity : AppCompatActivity() {
                     // The default may have just changed; do not serve the stale answer.
                     cachedIsDefault = null
                     resetLauncherViaFakeActivity()
+                } else if (SystemClock.elapsedRealtime() - launcherRequestedAt < ROLE_REFUSED_UNSEEN_MS) {
+                    // After repeated refusals Android stops asking and answers "no" at once,
+                    // so the button would seem dead. Nobody can decline this fast by hand.
+                    openDefaultAppsSettings()
                 }
             }
         }
@@ -691,5 +698,8 @@ class MainActivity : AppCompatActivity() {
          * next foreground pass after the user changes their default picks up the change.
          */
         const val DEFAULT_LAUNCHER_TTL_MS = 2_000L
+
+        /** A "no" to the default-launcher request within this time never reached the user. */
+        const val ROLE_REFUSED_UNSEEN_MS = 700L
     }
 }
