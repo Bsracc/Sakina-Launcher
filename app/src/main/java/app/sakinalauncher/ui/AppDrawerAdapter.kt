@@ -104,7 +104,7 @@ class AppDrawerAdapter(
     var appFilteredList: List<AppModel> = emptyList()
 
     override fun getItemViewType(position: Int): Int {
-        return when (appFilteredList.getOrNull(position)) {
+        return when (getItem(position)) {
             is AppModel.PrivateSpaceHeader -> VIEW_TYPE_PRIVATE_HEADER
             else -> VIEW_TYPE_APP
         }
@@ -138,8 +138,8 @@ class AppDrawerAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         try {
-            if (appFilteredList.isEmpty() || position == RecyclerView.NO_POSITION) return
-            val appModel = appFilteredList[holder.bindingAdapterPosition]
+            // Not from appFilteredList: that is already the next list while its diff runs.
+            val appModel = getItem(position)
             when (holder) {
                 is PrivateSpaceHeaderViewHolder -> {
                     holder.bind(
@@ -211,11 +211,10 @@ class AppDrawerAdapter(
                 && autoLaunch
                 && isBangSearch.not()
                 && flag == Constants.FLAG_LAUNCH_APP
-                && appFilteredList.isNotEmpty()
-                && appFilteredList[0] !is AppModel.PrivateSpaceHeader
+                && getItem(0) !is AppModel.PrivateSpaceHeader
                 // A group opens over the drawer, so it would reopen on every keystroke.
-                && appFilteredList[0] !is AppModel.Group
-            ) appClickListener(appFilteredList[0])
+                && getItem(0) !is AppModel.Group
+            ) appClickListener(getItem(0))
         } catch (e: Exception) {
             e.printStackTrace()
         }

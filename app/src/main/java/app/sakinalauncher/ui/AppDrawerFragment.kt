@@ -235,9 +235,9 @@ class AppDrawerFragment : Fragment() {
                     // ListAdapter's DiffUtil sees the same package+label after the
                     // toggle, so a plain getAppList() produces no notify — the
                     // checkbox would not flip on screen. Force the row to re-bind.
-                    val pos = currentAppList?.indexOfFirst {
+                    val pos = adapter.currentList.indexOfFirst {
                         it is AppModel.App && it.appPackage == appModel.appPackage && it.user == appModel.user
-                    } ?: -1
+                    }
                     if (pos >= 0) adapter.notifyItemChanged(pos)
                     viewModel.getAppList()
                 }
