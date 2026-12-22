@@ -961,8 +961,10 @@ class NotePanelFragment : Fragment() {
         val completed = 1f - (timerSession.remainingMillis.toFloat() / total.toFloat())
         binding.timerProgress.progress = completed
         binding.timerValue.text = formatTimer(timerSession.remainingMillis)
-        binding.timerStart.isVisible = timerSession.isRunning.not()
-        binding.timerControls.isVisible = timerSession.isRunning || timerSession.remainingMillis != timerSession.totalMillis
+        // A paused timer resumes; a new or finished one starts. Never offer both.
+        val inProgress = timerSession.isRunning || timerSession.isPaused
+        binding.timerStart.isVisible = !inProgress
+        binding.timerControls.isVisible = inProgress
         binding.timerPause.text = getString(if (timerSession.isRunning) R.string.pause else R.string.resume)
     }
 

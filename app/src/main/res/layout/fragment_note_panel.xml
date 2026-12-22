@@ -195,20 +195,26 @@
                 <TextView
                     android:id="@+id/timerPause"
                     style="@style/TextSmallBold"
-                    android:layout_width="92dp"
-                    android:layout_height="42dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:background="@drawable/bg_glass_inset"
                     android:gravity="center"
+                    android:minWidth="92dp"
+                    android:minHeight="42dp"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/pause" />
 
                 <TextView
                     android:id="@+id/timerReset"
                     style="@style/TextSmallBold"
-                    android:layout_width="92dp"
-                    android:layout_height="42dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:background="@drawable/bg_glass_inset"
                     android:gravity="center"
+                    android:minWidth="92dp"
+                    android:minHeight="42dp"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/reset" />
 
             </LinearLayout>
