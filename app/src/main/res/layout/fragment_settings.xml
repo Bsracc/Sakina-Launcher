@@ -1435,7 +1435,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:lines="1"
+                        android:maxLines="2"
                         android:paddingVertical="8dp"
                         android:text="@string/swipe_left_for"
                         android:textColor="?attr/primaryColor" />
@@ -1447,7 +1447,10 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="end|bottom"
                         android:layout_marginEnd="4dp"
-                        android:lines="1"
+                        android:ellipsize="end"
+                        android:gravity="end"
+                        android:maxLines="2"
+                        android:maxWidth="190dp"
                         android:padding="8dp" />
                 </LinearLayout>
 
@@ -1464,7 +1467,7 @@
                         android:layout_marginStart="8dp"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:lines="1"
+                        android:maxLines="2"
                         android:paddingVertical="8dp"
                         android:text="@string/swipe_right_for"
                         android:textColor="?attr/primaryColor" />
@@ -1476,7 +1479,10 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="end|bottom"
                         android:layout_marginEnd="4dp"
-                        android:lines="1"
+                        android:ellipsize="end"
+                        android:gravity="end"
+                        android:maxLines="2"
+                        android:maxWidth="190dp"
                         android:padding="8dp" />
                 </LinearLayout>
 
