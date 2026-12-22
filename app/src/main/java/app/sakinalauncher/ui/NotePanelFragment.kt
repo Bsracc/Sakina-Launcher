@@ -230,6 +230,9 @@ class NotePanelFragment : Fragment() {
         binding.input.setText(draftForMode())
         render()
         binding.modeSwitch.post { positionSegmentIndicator(animate = false) }
+        if (savedInstanceState == null && mode == NotePanelMode.TIMER &&
+            arguments?.getBoolean(Constants.Key.EDIT_TIMER_DURATION) == true
+        ) showDurationDialog()
     }
 
     private fun applyPanelSize() {

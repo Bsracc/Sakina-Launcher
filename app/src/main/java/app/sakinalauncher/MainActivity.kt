@@ -19,6 +19,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -32,6 +33,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import app.sakinalauncher.data.Constants
+import app.sakinalauncher.data.NotePanelMode
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.databinding.ActivityMainBinding
 import app.sakinalauncher.helper.AppDialog
@@ -670,7 +672,15 @@ class MainActivity : AppCompatActivity() {
         positive.setOnClickListener {
             dialog.dismiss()
             // Navigate to the Note Panel timer so the user can pick the new duration.
-            runCatching { navController.navigate(R.id.notePanelFragment) }
+            runCatching {
+                navController.navigate(
+                    R.id.notePanelFragment,
+                    bundleOf(
+                        Constants.Key.NOTE_PANEL_MODE to NotePanelMode.TIMER.name,
+                        Constants.Key.EDIT_TIMER_DURATION to true,
+                    ),
+                )
+            }
         }
         dialog.show()
     }

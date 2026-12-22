@@ -6,6 +6,7 @@ object Constants {
         const val FLAG = "flag"
         const val RENAME = "rename"
         const val NOTE_PANEL_MODE = "note_panel_mode"
+        const val EDIT_TIMER_DURATION = "edit_timer_duration"
         const val SWIPE_DIRECTION = "swipe_direction"
         const val DHIKR_PERIOD = "dhikr_period"
     }

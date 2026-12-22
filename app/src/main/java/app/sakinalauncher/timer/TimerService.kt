@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.CountDownTimer
 import android.os.Handler
 import android.os.IBinder
@@ -18,6 +19,7 @@ import android.view.LayoutInflater
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import app.sakinalauncher.R
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.MainActivity
@@ -40,6 +42,11 @@ class TimerService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "timer_countdown"
+        /**
+         * Separate from the countdown: Android lets only a high-importance channel appear on
+         * screen by itself, and the running countdown must stay quiet.
+         */
+        private const val DONE_CHANNEL_ID = "timer_done"
         private const val NOTIFICATION_ID = 1001
         private const val ACTION_START = "app.sakinalauncher.timer.START"
         private const val OVERLAY_GRACE_MS = 1200L
@@ -47,7 +54,9 @@ class TimerService : Service() {
 
         /** Starts (or restarts) the foreground countdown service. */
         fun start(context: Context) {
-            context.startForegroundService(Intent(context, TimerService::class.java).setAction(ACTION_START))
+            ContextCompat.startForegroundService(
+                context, Intent(context, TimerService::class.java).setAction(ACTION_START)
+            )
         }
 
         /** Stops the service and removes its notification / overlay. Safe to call anytime. */
@@ -71,7 +80,7 @@ class TimerService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
-        createChannel()
+        createChannels()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -102,9 +111,13 @@ class TimerService : Service() {
     }
 
     private fun goForeground(remainingMillis: Long) {
-        val notification = buildNotification(remainingMillis)
-        if (remainingMillis > 0L) {
-            startForeground(NOTIFICATION_ID, notification)
+        if (remainingMillis <= 0L) return
+        try {
+            startForeground(NOTIFICATION_ID, buildNotification(remainingMillis))
+        } catch (_: IllegalStateException) {
+            // Android 12+ can refuse this while another app is on screen. The countdown
+            // still runs; it only loses its protection from being stopped for memory.
+            updateNotification(remainingMillis)
         }
     }
 
@@ -131,7 +144,8 @@ class TimerService : Service() {
             .build()
     }
 
-    private fun createChannel() {
+    private fun createChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             CHANNEL_ID,
@@ -140,6 +154,17 @@ class TimerService : Service() {
         )
         channel.setShowBadge(false)
         nm.createNotificationChannel(channel)
+        nm.createNotificationChannel(
+            NotificationChannel(
+                DONE_CHANNEL_ID,
+                getString(R.string.timer_done_title),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                // Sakinah has no sound effects; a vibration is enough to be noticed.
+                setSound(null, null)
+                enableVibration(true)
+            }
+        )
     }
 
     private fun onCountdownFinished() {
@@ -190,7 +215,12 @@ class TimerService : Service() {
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            } else {
+                @Suppress("DEPRECATION")
+                WindowManager.LayoutParams.TYPE_PHONE
+            },
             // NOT_FOCUSABLE so it never steals keyboard focus; touches anywhere
             // are consumed by the modal (no NOT_TOUCH_MODAL = fully blocking).
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
@@ -205,7 +235,6 @@ class TimerService : Service() {
             stopSelf()
         }
         positive.setOnClickListener {
-            dismissOverlay()
             // Add time: restart with default focus duration.
             val mins = prefs.pomodoroFocusMinutes
             val secs = prefs.pomodoroFocusSeconds
@@ -213,7 +242,9 @@ class TimerService : Service() {
             prefs.pomodoroTimerTotalMillis = total
             prefs.pomodoroTimerRemainingMillis = total
             prefs.pomodoroTimerEndElapsedRealtime = SystemClock.elapsedRealtime() + total
+            // Android 15 allows this from the background only while the overlay is showing.
             startCountdown()
+            dismissOverlay()
         }
 
         try {
@@ -249,7 +280,7 @@ class TimerService : Service() {
             },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(this, DONE_CHANNEL_ID)
             .setContentTitle(getString(R.string.timer_overlay_title))
             .setContentText(getString(R.string.timer_overlay_message))
             .setSmallIcon(R.drawable.ic_play)
