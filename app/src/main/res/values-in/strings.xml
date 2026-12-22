@@ -149,10 +149,6 @@
     <string name="yesterday">Kemarin</string>
     <string name="note_last_format">Terakhir: %s</string>
     <string name="note_done">Selesai</string>
-    <string name="productive_panel_size">Ukuran panel</string>
-    <string name="productive_panel_compact">Ringkas</string>
-    <string name="productive_panel_comfortable">Nyaman</string>
-    <string name="productive_panel_full">Penuh</string>
     <string name="productive_widgets">Widget</string>
     <string name="productive_widget_notes">Catatan</string>
     <string name="productive_widget_todo">Tugas</string>

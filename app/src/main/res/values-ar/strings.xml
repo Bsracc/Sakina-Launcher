@@ -136,10 +136,6 @@
     <string name="today">اليوم</string>
     <string name="yesterday">أمس</string>
     <string name="note_last_format">آخر مرة: %s</string>
-    <string name="productive_panel_size">حجم اللوحة</string>
-    <string name="productive_panel_compact">مدمج</string>
-    <string name="productive_panel_comfortable">مريح</string>
-    <string name="productive_panel_full">كامل</string>
     <string name="productive_widgets">الأدوات</string>
     <string name="productive_widget_notes">الملاحظات</string>
     <string name="productive_widget_todo">المهام</string>

@@ -61,7 +61,6 @@ class Prefs(context: Context) {
     private val SHOWN_ON_DAY_OF_YEAR = "SHOWN_ON_DAY_OF_YEAR"
     private val HOME_BUTTON_SHOW_RECENTS = "HOME_BUTTON_SHOW_RECENTS"
     private val FONT_FAMILY = "FONT_FAMILY"
-    private val PRODUCTIVE_PANEL_SIZE = "PRODUCTIVE_PANEL_SIZE"
     private val PRODUCTIVE_WIDGET_NOTES = "PRODUCTIVE_WIDGET_NOTES"
     private val PRODUCTIVE_WIDGET_TODO = "PRODUCTIVE_WIDGET_TODO"
     private val PRODUCTIVE_WIDGET_TIMER = "PRODUCTIVE_WIDGET_TIMER"
@@ -321,17 +320,6 @@ class Prefs(context: Context) {
     var shownOnDayOfYear: Int by intPref(SHOWN_ON_DAY_OF_YEAR, 0)
     var homeButtonShowRecents: Boolean by boolPref(HOME_BUTTON_SHOW_RECENTS, false)
     var fontFamily: Int by intPref(FONT_FAMILY, Constants.FontFamily.POPPINS)
-
-    /** [Constants.ProductivePanelSize] — compact / comfortable / full. */
-    var productivePanelSize: Int
-        get() = prefs.getInt(PRODUCTIVE_PANEL_SIZE, Constants.ProductivePanelSize.COMFORTABLE)
-            .coerceIn(Constants.ProductivePanelSize.COMPACT, Constants.ProductivePanelSize.FULL)
-        set(value) = prefs.edit {
-            putInt(
-                PRODUCTIVE_PANEL_SIZE,
-                value.coerceIn(Constants.ProductivePanelSize.COMPACT, Constants.ProductivePanelSize.FULL),
-            )
-        }
 
     /** Which Productive modules are enabled. At least one stays enabled (enforced in UI). */
     var productiveWidgetNotes: Boolean by boolPref(PRODUCTIVE_WIDGET_NOTES, true)

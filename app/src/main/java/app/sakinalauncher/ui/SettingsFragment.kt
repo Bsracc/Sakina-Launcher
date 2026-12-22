@@ -303,7 +303,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.appGroupsValue -> groupDialogs.manageAll { populateAppGroups() }
             R.id.languageText -> showLanguagePicker()
             R.id.fontText -> showFontPicker()
-            R.id.productivePanelSize -> showProductivePanelSizePicker()
             R.id.productiveDialogWidth -> showProductiveDialogWidthPicker()
             R.id.productiveModuleNotes -> toggleProductiveModule(NotePanelMode.NOTES)
             R.id.productiveModuleTodo -> toggleProductiveModule(NotePanelMode.TODO)
@@ -383,7 +382,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.appGroupsValue.setOnClickListener(this)
         binding.languageText.setOnClickListener(this)
         binding.fontText.setOnClickListener(this)
-        binding.productivePanelSize.setOnClickListener(this)
         binding.productiveDialogWidth.setOnClickListener(this)
         binding.productiveModuleNotes.setOnClickListener(this)
         binding.productiveModuleTodo.setOnClickListener(this)
@@ -746,11 +744,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateProductiveSettings() {
-        binding.productivePanelSizeValue.text = when (prefs.productivePanelSize) {
-            Constants.ProductivePanelSize.COMPACT -> getString(R.string.productive_panel_compact)
-            Constants.ProductivePanelSize.FULL -> getString(R.string.productive_panel_full)
-            else -> getString(R.string.productive_panel_comfortable)
-        }
         binding.productiveDialogWidthValue.text = when {
             prefs.productiveDialogWidthScale >= 0.995f -> getString(R.string.dialog_width_100)
             prefs.productiveDialogWidthScale >= 0.85f -> getString(R.string.dialog_width_90)
@@ -765,23 +758,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun onOff(enabled: Boolean): String =
         getString(if (enabled) R.string.on else R.string.off)
-
-    private fun showProductivePanelSizePicker() {
-        val values = intArrayOf(
-            Constants.ProductivePanelSize.COMPACT,
-            Constants.ProductivePanelSize.COMFORTABLE,
-            Constants.ProductivePanelSize.FULL,
-        )
-        val labels = listOf(
-            getString(R.string.productive_panel_compact),
-            getString(R.string.productive_panel_comfortable),
-            getString(R.string.productive_panel_full),
-        )
-        requireContext().showAppListDialog(getString(R.string.productive_panel_size), labels) { which ->
-            prefs.productivePanelSize = values[which]
-            populateProductiveSettings()
-        }
-    }
 
     private fun showProductiveDialogWidthPicker() {
         val scales = floatArrayOf(0.70f, 0.80f, 0.90f, 1.0f)

@@ -6,13 +6,6 @@
     android:background="@drawable/bg_glass_scrim"
     android:orientation="vertical">
 
-    <!-- Tiny optional gap for Compact panel size; weight applied in code. -->
-    <Space
-        android:id="@+id/topSpacer"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="0" />
-
     <LinearLayout
         android:id="@+id/headerRow"
         android:layout_width="match_parent"

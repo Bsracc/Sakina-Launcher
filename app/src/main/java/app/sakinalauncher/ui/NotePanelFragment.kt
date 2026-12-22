@@ -222,7 +222,7 @@ class NotePanelFragment : Fragment() {
             TimerService.start(requireContext())
         }
 
-        applyPanelSize()
+        applyPanelMargins()
         initAdapter()
         initSwipeFlow()
         initClickListeners()
@@ -235,15 +235,7 @@ class NotePanelFragment : Fragment() {
         ) showDurationDialog()
     }
 
-    private fun applyPanelSize() {
-        val topWeight = Constants.ProductivePanelSize.topSpacerWeight(prefs.productivePanelSize)
-        val lp = binding.topSpacer.layoutParams as LinearLayout.LayoutParams
-        // Keep spacer tiny / gone so title sits like Muslim Center (top-leading).
-        lp.weight = topWeight.coerceAtLeast(0f)
-        lp.height = 0
-        binding.topSpacer.layoutParams = lp
-        binding.topSpacer.visibility =
-            if (topWeight <= 0f) View.GONE else View.VISIBLE
+    private fun applyPanelMargins() {
         val margin = resources.getDimensionPixelSize(R.dimen.productive_edge_margin)
         (binding.headerRow.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
             marginStart = margin
@@ -1131,7 +1123,7 @@ class NotePanelFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
-        applyPanelSize()
+        applyPanelMargins()
         if (mode == NotePanelMode.WIDGETS) {
             ensureWidgetHost()
             widgetHost?.startListening()

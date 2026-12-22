@@ -192,10 +192,6 @@
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="note_last_format">Last: %s</string>
-    <string name="productive_panel_size">Panel size</string>
-    <string name="productive_panel_compact">Compact</string>
-    <string name="productive_panel_comfortable">Comfortable</string>
-    <string name="productive_panel_full">Full</string>
     <string name="productive_widgets">Widgets</string>
     <string name="productive_widget_notes">Notes</string>
     <string name="productive_widget_todo">Todo</string>
