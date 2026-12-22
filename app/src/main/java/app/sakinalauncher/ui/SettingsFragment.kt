@@ -34,6 +34,7 @@ import app.sakinalauncher.BuildConfig
 import app.sakinalauncher.MainActivity
 import app.sakinalauncher.MainViewModel
 import app.sakinalauncher.R
+import app.sakinalauncher.data.AppGroupStore
 import app.sakinalauncher.data.ConfigBackup
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.NotePanelMode
@@ -72,6 +73,7 @@ import java.util.Locale
 class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListener {
 
     private lateinit var prefs: Prefs
+    private lateinit var groupDialogs: AppGroupDialogs
     private var importDialog: android.app.Dialog? = null
     private lateinit var prayerStore: PrayerTimeStore
     private lateinit var prayerRepository: PrayerTimeRepository
@@ -120,6 +122,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         super.onViewCreated(view, savedInstanceState)
         frostWallpaperWhileResumed()
         prefs = Prefs(requireContext())
+        groupDialogs = AppGroupDialogs(this, prefs)
         prayerStore = PrayerTimeStore(requireContext())
         prayerRepository = PrayerTimeRepository(PrayerApiClient.api, PrayerApiClient.aladhanApi, prayerStore)
         viewModel = activity?.run {
@@ -136,6 +139,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         prefs.firstSettingsOpen = false
 
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
+        populateAppGroups()
         populateProMessage()
         populateKeyboardText()
         populateScreenTimeOnOff()
@@ -296,6 +300,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.prayerRegion -> showPrayerRegionPicker()
             R.id.prayerProvider -> showPrayerProviderPicker()
             R.id.prayerAutoDetect -> autoDetectPrayerRegion()
+            R.id.appGroupsValue -> groupDialogs.manageAll { populateAppGroups() }
             R.id.languageText -> showLanguagePicker()
             R.id.fontText -> showFontPicker()
             R.id.productivePanelSize -> showProductivePanelSizePicker()
@@ -375,6 +380,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.search.setOnClickListener(this)
         binding.notifications.setOnClickListener(this)
         binding.appThemeText.setOnClickListener(this)
+        binding.appGroupsValue.setOnClickListener(this)
         binding.languageText.setOnClickListener(this)
         binding.fontText.setOnClickListener(this)
         binding.productivePanelSize.setOnClickListener(this)
@@ -707,6 +713,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 )
             }
         }
+    }
+
+    private fun populateAppGroups() {
+        binding.appGroupsValue.text = AppGroupStore(prefs).getGroups().size.toString()
     }
 
     private fun populateLanguage() {
@@ -1464,6 +1474,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
+        groupDialogs.dismiss()
         // Left open over Home, its Import button would silently do nothing.
         importDialog?.dismiss()
         importDialog = null

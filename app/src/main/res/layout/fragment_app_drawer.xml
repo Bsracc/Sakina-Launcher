@@ -51,6 +51,18 @@
 
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/newGroup"
+        style="@style/TextSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="start"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:paddingHorizontal="24dp"
+        android:text="@string/app_group_new"
+        android:visibility="gone" />
+
     <Space
         android:layout_width="match_parent"
         android:layout_height="0dp"

@@ -27,6 +27,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import app.sakinalauncher.MainViewModel
 import app.sakinalauncher.R
+import app.sakinalauncher.data.AppGroup
+import app.sakinalauncher.data.AppGroupStore
 import app.sakinalauncher.data.AppModel
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.NotePanelMode
@@ -56,6 +58,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
 
     private lateinit var prefs: Prefs
     private lateinit var viewModel: MainViewModel
+    private lateinit var groupDialogs: AppGroupDialogs
 
     /**
      * Hoisted out of [populateDateTime]: that runs on every onResume, and constructing a
@@ -80,6 +83,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         prefs = Prefs(requireContext())
+        groupDialogs = AppGroupDialogs(this, prefs)
         batteryManager = requireContext().getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
         // Legibility treatment for text drawn straight on the wallpaper. Pointless when
         // the user has chosen a solid background — there is no wallpaper to fight.
@@ -110,6 +114,12 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         viewModel.isSakinaDefault()
         if (prefs.showStatusBar) showStatusBar()
         else hideStatusBar()
+    }
+
+    override fun onPause() {
+        // Pressing Home while a group is open pauses this fragment without destroying it.
+        groupDialogs.dismiss()
+        super.onPause()
     }
 
     override fun onClick(view: View) {
@@ -478,6 +488,12 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         isShortcut: Boolean,
         shortcutId: String?,
     ): Boolean {
+        AppGroup.idFromSlot(packageName)?.let { groupId ->
+            val exists = AppGroupStore(prefs).getGroup(groupId) != null
+            textView.text = if (exists) appName else ""
+            return exists
+        }
+
         // Get user handle for the app/shortcut
         val userHandle = getUserHandleFromString(requireContext(), userString)
 
@@ -594,6 +610,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     }
 
     private fun homeAppClicked(location: Int) {
+        AppGroup.idFromSlot(prefs.getAppPackage(location))?.let { groupId ->
+            groupDialogs.open(groupId) { viewModel.selectedApp(it, Constants.FLAG_LAUNCH_APP) }
+            return
+        }
         launchAppOrShortcut(
             appName = prefs.getAppName(location),
             packageName = prefs.getAppPackage(location),

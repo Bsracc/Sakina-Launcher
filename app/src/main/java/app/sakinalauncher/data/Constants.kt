@@ -133,6 +133,9 @@ object Constants {
     const val FLAG_SET_HOME_APP_9 = 9
     const val FLAG_SET_HOME_APP_10 = 10
 
+    /** Every Home slot. The FLAG_SET_HOME_APP_* values are the slot numbers. */
+    val HOME_SLOTS = FLAG_SET_HOME_APP_1..FLAG_SET_HOME_APP_10
+
     const val FLAG_SET_SWIPE_LEFT_APP = 11
     const val FLAG_SET_SWIPE_RIGHT_APP = 12
     const val FLAG_SET_CLOCK_APP = 13

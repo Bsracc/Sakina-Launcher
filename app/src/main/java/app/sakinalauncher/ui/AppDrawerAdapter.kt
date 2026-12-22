@@ -42,6 +42,7 @@ class AppDrawerAdapter(
     private val appMindfulListener: ((AppModel) -> Unit)? = null,
     private val privateSpaceToggleListener: () -> Unit = {},
     private val privateSpaceSettingsListener: () -> Unit = {},
+    private val groupLongClickListener: (AppModel.Group) -> Unit = {},
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
 
     companion object {
@@ -59,6 +60,9 @@ class AppDrawerAdapter(
 
                 oldItem is AppModel.PinnedShortcut && newItem is AppModel.PinnedShortcut ->
                     oldItem.shortcutId == newItem.shortcutId && oldItem.user == newItem.user
+
+                oldItem is AppModel.Group && newItem is AppModel.Group ->
+                    oldItem.groupId == newItem.groupId
 
                 oldItem is AppModel.PrivateSpaceHeader && newItem is AppModel.PrivateSpaceHeader -> true
 
@@ -120,7 +124,13 @@ class AppDrawerAdapter(
                     LayoutInflater.from(parent.context),
                     parent,
                     false
-                )
+                ).apply {
+                    // The fixed row height just fits a title and subtitle at normal text size.
+                    val fontScale = parent.resources.configuration.fontScale
+                    if (fontScale > 1f) {
+                        root.layoutParams.height = (root.layoutParams.height * fontScale).toInt()
+                    }
+                }
             )
         }
     }
@@ -149,7 +159,8 @@ class AppDrawerAdapter(
                     appInfoListener,
                     appHideListener,
                     appRenameListener,
-                    appMindfulListener
+                    appMindfulListener,
+                    groupLongClickListener,
                 )
             }
         } catch (e: Exception) {
@@ -201,6 +212,8 @@ class AppDrawerAdapter(
                 && flag == Constants.FLAG_LAUNCH_APP
                 && appFilteredList.isNotEmpty()
                 && appFilteredList[0] !is AppModel.PrivateSpaceHeader
+                // A group opens over the drawer, so it would reopen on every keystroke.
+                && appFilteredList[0] !is AppModel.Group
             ) appClickListener(appFilteredList[0])
         } catch (e: Exception) {
             e.printStackTrace()
@@ -243,7 +256,7 @@ class AppDrawerAdapter(
         this.appFilteredList = next
         // Count labels once per list build (O(n)); binds only look up the map.
         labelCounts = next.asSequence()
-            .filterNot { it is AppModel.PrivateSpaceHeader || it.appLabel.isBlank() }
+            .filterNot { it is AppModel.PrivateSpaceHeader || it is AppModel.Group || it.appLabel.isBlank() }
             .groupingBy { it.appLabel }
             .eachCount()
         submitList(next)
@@ -262,7 +275,7 @@ class AppDrawerAdapter(
         // Keep the duplicate map in step: hiding one of two same-labelled apps must
         // drop the sublabel on the survivor, not wait for the reload to rebuild it.
         labelCounts = appsList.asSequence()
-            .filterNot { it is AppModel.PrivateSpaceHeader || it.appLabel.isBlank() }
+            .filterNot { it is AppModel.PrivateSpaceHeader || it is AppModel.Group || it.appLabel.isBlank() }
             .groupingBy { it.appLabel }
             .eachCount()
         submitList(appFilteredList)
@@ -324,6 +337,7 @@ class AppDrawerAdapter(
             appHideListener: (AppModel) -> Unit,
             appRenameListener: (AppModel, String) -> Unit,
             appMindfulListener: ((AppModel) -> Unit)? = null,
+            groupLongClickListener: (AppModel.Group) -> Unit = {},
         ) = with(binding) {
             menu?.root?.visibility = View.GONE
             rename?.root?.visibility = View.GONE
@@ -344,7 +358,12 @@ class AppDrawerAdapter(
             // The list is sorted by label, so same-labelled rows are adjacent and a
             // stable sublabel keeps the row height identical.
             val isDuplicate = labelCounts[appModel.appLabel]?.let { it > 1 } == true
-            val sublabel = if (isDuplicate) {
+            val sublabel = if (appModel is AppModel.Group) {
+                // The count is also what tells a group row apart from an app row.
+                root.resources.getQuantityString(
+                    R.plurals.app_group_app_count, appModel.appCount, appModel.appCount
+                )
+            } else if (isDuplicate) {
                 when (appModel) {
                     is AppModel.PinnedShortcut -> appModel.shortcutId
                     is AppModel.App -> appModel.appPackage
@@ -403,7 +422,9 @@ class AppDrawerAdapter(
             }
 
             appTitle.setOnLongClickListener {
-                if (appModel.appPackage.isNotEmpty()) {
+                if (appModel is AppModel.Group) {
+                    groupLongClickListener(appModel)
+                } else if (appModel.appPackage.isNotEmpty()) {
                     val chrome = menu()
                     wireHideChrome(
                         chrome,

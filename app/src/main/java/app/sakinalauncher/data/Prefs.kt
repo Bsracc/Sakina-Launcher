@@ -18,6 +18,7 @@ class Prefs(context: Context) {
     private val USER_STATE = "USER_STATE"
     private val LOCK_MODE = "LOCK_MODE"
     private val HOME_APPS_NUM = "HOME_APPS_NUM"
+    private val APP_GROUPS = "APP_GROUPS"
     private val AUTO_SHOW_KEYBOARD = "AUTO_SHOW_KEYBOARD"
     private val KEYBOARD_MESSAGE = "KEYBOARD_MESSAGE"
     private val DAILY_WALLPAPER = "DAILY_WALLPAPER"
@@ -391,6 +392,9 @@ class Prefs(context: Context) {
         get() = prefs.getStringSet(HIDDEN_APPS, emptySet()).orEmpty().toMutableSet()
         set(value) = prefs.edit { putStringSet(HIDDEN_APPS, value.toSet()).apply() }
 
+    /** App groups as JSON. Read and write them through [AppGroupStore]. */
+    var appGroupsJson: String by stringPref(APP_GROUPS, "")
+
     var hiddenAppsUpdated: Boolean by boolPref(HIDDEN_APPS_UPDATED, false)
     var toShowHintCounter: Int by intPref(SHOW_HINT_COUNTER, 1)
     var aboutClicked: Boolean by boolPref(ABOUT_CLICKED, false)
@@ -501,6 +505,23 @@ class Prefs(context: Context) {
         9 -> appName9
         10 -> appName10
         else -> ""
+    }
+
+    fun setAppName(location: Int, name: String) {
+        if (location in Constants.HOME_SLOTS) prefs.edit { putString("APP_NAME_$location", name) }
+    }
+
+    /** Points a Home slot at an app group, or empties it when both values are blank. */
+    fun setHomeSlot(location: Int, name: String, packageName: String) {
+        if (location !in Constants.HOME_SLOTS) return
+        prefs.edit {
+            putString("APP_NAME_$location", name)
+            putString("APP_PACKAGE_$location", packageName)
+            putString("APP_USER_$location", "")
+            putString("APP_ACTIVITY_CLASS_NAME_$location", "")
+            putBoolean("IS_SHORTCUT_$location", false)
+            putString("SHORTCUT_ID_$location", "")
+        }
     }
 
     fun getAppPackage(location: Int): String = when (location) {

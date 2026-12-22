@@ -265,4 +265,22 @@
     <string name="import_config_confirm_title">Impor pengaturan?</string>
     <string name="import_config_confirm_message">Ini akan mengganti pengaturan, catatan, dan to-do Anda saat ini dengan isi file cadangan.</string>
     <string name="import_config_confirm_import">Impor</string>
+
+    <!-- App groups -->
+    <string name="app_groups">Grup aplikasi</string>
+    <string name="app_group_new">Grup baru</string>
+    <string name="app_group_name_hint">Nama grup</string>
+    <string name="app_group_name_empty">Beri nama grup ini</string>
+    <string name="app_group_choose_at_least_one">Pilih minimal satu aplikasi</string>
+    <string name="app_group_edit_apps">Ubah aplikasi</string>
+    <string name="app_group_rename">Ganti nama grup</string>
+    <string name="app_group_delete">Hapus grup</string>
+    <string name="app_group_delete_message">Aplikasinya tetap terpasang. Hanya grupnya yang dihapus.</string>
+    <string name="app_group_no_apps">Tidak ada aplikasi di grup ini yang terpasang</string>
+    <string name="app_group_load_failed">Tidak dapat memuat aplikasi Anda</string>
+    <string name="app_group_not_selected_desc">Tidak ada di grup ini</string>
+    <string name="app_group_selected_desc">Ada di grup ini</string>
+    <plurals name="app_group_app_count">
+        <item quantity="other">%1$d aplikasi</item>
+    </plurals>
 </resources><!-- Indonesian -->

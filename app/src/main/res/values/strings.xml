@@ -315,4 +315,23 @@
     <string name="import_config_confirm_title">Import settings?</string>
     <string name="import_config_confirm_message">This replaces your current settings, notes and to-dos with the contents of the backup file.</string>
     <string name="import_config_confirm_import">Import</string>
+
+    <!-- App groups -->
+    <string name="app_groups">App groups</string>
+    <string name="app_group_new">New group</string>
+    <string name="app_group_name_hint">Group name</string>
+    <string name="app_group_name_empty">Give the group a name</string>
+    <string name="app_group_choose_at_least_one">Choose at least one app</string>
+    <string name="app_group_edit_apps">Edit apps</string>
+    <string name="app_group_rename">Rename group</string>
+    <string name="app_group_delete">Delete group</string>
+    <string name="app_group_delete_message">The apps stay installed. Only the group is removed.</string>
+    <string name="app_group_no_apps">None of this group\'s apps are installed</string>
+    <string name="app_group_load_failed">Could not load your apps</string>
+    <string name="app_group_not_selected_desc">Not in this group</string>
+    <string name="app_group_selected_desc">In this group</string>
+    <plurals name="app_group_app_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
 </resources>
