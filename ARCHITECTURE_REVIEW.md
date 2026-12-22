@@ -13,9 +13,89 @@ Recommendation strength legend:
 
 ---
 
-## Re-verification pass (latest)
+## Status snapshot (2026-12-22)
 
-Re-ran the feedback loop (`gradlew.bat lint assembleDebug --no-daemon`):
+Items below were checked by reading the source on this date; the Kemenag endpoint was also
+checked against the live API. Nothing was built, linted or run on a device. The sections
+after this one keep the original analysis, with outdated figures corrected.
+
+### Resolved
+- `Prefs` delegate factories are in use (Candidate 1).
+- The duplicate `setPlainWallpaper` copies in `MainActivity` and `SettingsFragment` are gone.
+
+### Confirmed technical debt
+- Candidates 2–5 below are all still open.
+- **Code with no callers:** `HomeFragment.changeAppTheme` (and so `setPlainWallpaperByTheme`,
+  which only it calls), `SettingsFragment.toggleSwipeLeft`/`toggleSwipeRight`,
+  `MainViewModel.isMindfulApp` and `screenTimeGoalProgress`, `TimerSession.addTime`,
+  `ProductiveWidgetStore.updateHeight`, `helper/AppUsageStats.kt`,
+  `helper/AppFilterHelper.kt`, `data/DrawerCharacterModel.kt`.
+- **Features with no UI:** note pinning, move-to-todo and undo exist only in `NotePanelStore`.
+- `MainViewModel.launcherResetFailed` is observed but never written.
+- `action_muslimCenterFragment_to_dhikrPagerFragment` is unused; the code navigates by
+  destination id.
+- **Placeholders:** `res/xml/accessibility_service_config.xml` names a sample settings
+  activity, and `URL_*` links in `data/Constants.kt:155-162` all point at the repo.
+- `res/values/.hermes-tmp.BLs3vO` is an empty tracked file.
+
+### Confirmed in code
+The code does what is described here. The effect has not been observed on a device.
+
+- **Mindful launch outside the drawer.** `MainViewModel.launchApp` posts `mindfulLaunchEvent`
+  instead of launching, and only `AppDrawerFragment` observes it. Home slots and swipe apps
+  use the same path.
+- **Panel size has no effect.** `ProductivePanelSize.topSpacerWeight` always returns 0, and
+  `contentHeightFraction` has no callers.
+- **Hidden apps in Private Space.** `getPrivateSpaceApps` does not filter `hiddenApps`.
+- **Legacy hidden-app migration.** `upgradeHiddenApps` appends the user without the `|` that
+  `getAppsList` expects.
+- **Backup import merges.** `ConfigBackup.importJson` does not clear existing prefs, but does
+  overwrite notes and todos. A failed export shows the "invalid backup" message.
+- **Daily wallpaper retry.** `WallpaperWorker` saves the URL before `setWallpaper` succeeds,
+  so the retry sees no change and reports success.
+- **Timer "Add time" in `MainActivity`** opens the panel without a mode, so it opens the
+  last-used tab rather than Timer.
+- **Kemenag month fetch.** `PrayerApi` requests `sholat/jadwal/{id}/{year}/{month}`. The live
+  API returned 404 for `2026/12` and 200 for `2026-12`. That response also has `jadwal` as a
+  date-keyed object, while `PrayerMonthlyResponse` expects a list. Refreshes fall back to the
+  single-day call, so other days come from on-device computation.
+- **Unknown Kemenag cities** use Jakarta's coordinates for computed days
+  (`PrayerOfflineLocations.matchOrJakarta`). This is deliberate and has a test, but the UI
+  does not say so. Substring matching also lets `SOLOK` match `SOLO`.
+- **Countdown time zone.** `MuslimCenterFragment.countdownLabel` uses the device's zone, while
+  `PrayerSchedule.nextPrayer` uses the schedule's.
+- **Auto-detect needs a place name.** `PrayerLocationHelper.detectLocation` returns null when
+  geocoding fails, although a comment in `MuslimCenterFragment` says it works offline.
+
+### Needs device testing
+These are inferred from the code and platform behaviour. Do not treat them as confirmed bugs.
+
+- **Settings export/import** may lose its result: opening the file picker stops
+  `MainActivity`, which pops to Home, and `SettingsFragment` does not set
+  `suppressHomeOnBackground`.
+- **Backup import** may store a whole-number float such as `TEXT_SIZE_SCALE` = 1.0 as an Int,
+  which would crash a later `getFloat`. JVM tests can cover the JSON steps, because their
+  `org.json` also writes `1.0` as `1`; the crash needs Robolectric or a device. See V-03 in
+  `BUG_TRIAGE.md`.
+- **Cancelling the mindful countdown** may crash, because the drawer is popped before
+  `onCancel` calls `requireContext()`.
+- **Pinned widgets** are probably not saved: `PinItemActivity` never allocates or binds an ID.
+- **Home slots** are cleared when the installed check fails, which may include apps in a
+  locked Private Space.
+- **"Time's up" without overlay permission** may show only as a quiet notification: its channel
+  is `IMPORTANCE_LOW`, and `canUseFullScreenIntent()` is never checked.
+- **`TimerService`** may hit foreground-service start limits on Android 12+ when "Add time" is
+  used from the overlay.
+- **Release signing.** `release-apk.yml` generates a debug keystore when the runner has none,
+  so releases may be signed with different keys and fail to update in place. Compare the
+  certificates of two published APKs.
+
+---
+
+## Re-verification pass (2026-06, historical)
+
+Re-ran the feedback loop (`gradlew.bat lint assembleDebug --no-daemon`). Results as recorded
+then:
 
 - **`assembleDebug` → BUILD SUCCESSFUL.**
 - **Lint → zero `Error`/`Fatal` issues.** Remaining items are all `Warning`-level and
@@ -23,7 +103,8 @@ Re-ran the feedback loop (`gradlew.bat lint assembleDebug --no-daemon`):
   `ClickableViewAccessibility` (13, tracked as Candidate 5), `UnusedTranslation` (12), etc.
 - **Dead-code claim confirmed.** The only surviving `setPlainWallpaper`/
   `setPlainWallpaperByTheme` functions are live (called from `HomeFragment` theme change);
-  the duplicated/unused copies were already removed in the prior pass.
+  the duplicated/unused copies were already removed in the prior pass. *(No longer true: the
+  calling function in `HomeFragment` now has no callers. See the snapshot above.)*
 
 No new *safe* quick-win refactor was applied in this pass: the outstanding candidates
 below (split `Utils.kt`, favourite-slot module, Activity Result migration) all carry
@@ -32,7 +113,7 @@ commits rather than being bundled into the current UI/feature change set.
 
 ---
 
-## Already done in this pass (safe, build-verified)
+## Already done in the 2026-06 pass (safe, build-verified)
 
 These were low-risk and are already applied:
 
@@ -43,7 +124,7 @@ These were low-risk and are already applied:
    `Utils.setPlainWallpaper` removed (minSdk is 24 = N, so the branch was dead).
 2. **Real lint errors fixed.** The three `MissingPermission` errors on
    `WallpaperManager.getDrawable/peekDrawable/getFastDrawable` were suppressed at the one
-   call site (`MainActivity.loadUserWallpaper`) where every call is already wrapped in
+   call site (`MainActivity.loadUserWallpaper`, now `decodeUserWallpaper`) where every call is already wrapped in
    try/catch with a null fallback. Two `DefaultLocale` warnings fixed with
    `Locale.getDefault()`.
 3. **Prefs boilerplate collapsed (the headline deepening).** See candidate 1 below — this
@@ -83,7 +164,7 @@ Properties with real logic (`swipeLeftTarget`/`swipeRightTarget` side effects,
 file now visually separates "plain storage" from "behaviour." Public property names,
 types, keys, and defaults are unchanged — no migration, no behaviour change.
 
-**Benefits.** 725 → 482 lines. Adding a setting is now one line at one place
+**Benefits.** 725 → 482 lines (606 as of 2026-12, after new settings). Adding a setting is now one line at one place
 (*locality*). The interface callers depend on is identical (*leverage* preserved). The
 non-trivial settings are no longer camouflaged.
 
@@ -103,7 +184,7 @@ After:  6 small delegate factories  +  one line per simple setting
 
 ## Candidate 2 — Split `Utils.kt` into concern-named modules
 
-**Files:** `helper/Utils.kt` (688 lines, ~40 top-level functions)
+**Files:** `helper/Utils.kt` (732 lines, ~40 top-level functions)
 
 **Problem.** `Utils.kt` is a grab-bag grouped only by being "utilities." It mixes at
 least six unrelated concerns:
@@ -111,7 +192,8 @@ least six unrelated concerns:
   `getUserHandleFromString`, private-space helpers.
 - Wallpaper: `setPlainWallpaper`, `setPlainWallpaperByTheme`, `getWallpaperBitmap`,
   `setWallpaper`, `getTodaysWallpaper`, `getBackupWallpaper`, `getBitmapFromURL`.
-- Default-launcher detection: `isOlauncherDefault`, `getDefaultLauncherPackage`.
+- Default-launcher detection: `isSakinaDefault` (formerly `isOlauncherDefault`),
+  `getDefaultLauncherPackage`. `Extensions.kt` has an equivalent `isDefaultLauncher`.
 - System intents: `openSearch`, `openDialerApp`, `openCameraApp`, `openAlarmApp`,
   `openCalendar`, `expandNotificationDrawer`.
 - Theme/display: `getChangedAppTheme`, `isDarkThemeOn`, `isTablet`,
@@ -140,17 +222,18 @@ here is blast radius on imports).
 
 ---
 
-## Candidate 3 — A single favourite-app *slot* module instead of 1..8 fan-out
+## Candidate 3 — A single favourite-app *slot* module instead of 1..10 fan-out
 
-**Files:** `data/Prefs.kt` (the `appName1..8`, `appPackage1..8`,
-`appActivityClassName1..8`, `appUser1..8`, `isShortcut1..8`, `shortcutId1..8` families and
+**Files:** `data/Prefs.kt` (the `appName1..10`, `appPackage1..10`,
+`appActivityClassName1..10`, `appUser1..10`, `isShortcut1..10`, `shortcutId1..10` families and
 their `when(location)` dispatchers), callers in `MainViewModel`, `HomeFragment`,
 `SettingsFragment`.
 
 **Problem.** A favourite "slot" is really one record (name, package, activity, user,
-shortcut flag, shortcut id) addressed by an index 1..8, but it is spread across ~48 flat
-properties plus six `when(location) { 1 -> …; 8 -> … }` dispatchers. Adding a 9th slot, or
-a new per-slot field, means editing the constant block, the property block, and every
+shortcut flag, shortcut id) addressed by an index 1..10, but it is spread across ~60 flat
+properties plus seven `when(location) { 1 -> …; 10 -> … }` dispatchers. (The cost is real:
+there were 8 slots when this was first written, and going to 10 meant copying all of it.)
+Adding another slot, or a new per-slot field, means editing the constant block, the property block, and every
 dispatcher. The "slot" concept has no module — it leaks across `Prefs` and every caller.
 
 **Solution.** Model the slot explicitly: a `FavouriteSlot` data class plus
@@ -172,14 +255,16 @@ exactly. Should follow Candidate 1's style.
 
 ## Candidate 4 — Migrate deprecated result/permission APIs to the Activity Result API
 
-**Files:** `MainActivity.kt` (`onActivityResult`, `REQUEST_CODE_*`),
-`SettingsFragment.kt:448` (`startActivityForResult`), `SettingsFragment.kt:955`/`1028`
+**Files:** `MainActivity.onActivityResult` and `Constants.REQUEST_CODE_*`;
+`Activity.showLauncherSelector` in `helper/Extensions.kt` and
+`SettingsFragment.toggleLockMode` (`startActivityForResult`); `SettingsFragment`
 (`requestPermissions` / `onRequestPermissionsResult`).
 
 **Problem.** These rely on the deprecated request-code result/permission flow (compiler
 flags them deprecated). It works today but is fragile (manual request-code matching) and
-will eventually be removed. `MainActivity` already uses the modern
-`ActivityResultContracts` for the wallpaper permission, so the codebase is half-migrated.
+will eventually be removed. The wallpaper permission (`MainActivity`), the widget flow
+(`NotePanelFragment`) and backup export/import (`SettingsFragment`) already use
+`ActivityResultContracts`, so the codebase is half-migrated.
 
 **Solution.** Replace each remaining `startActivityForResult` / `requestPermissions` with
 a registered `ActivityResultLauncher`. This also deletes the request-code constants and
@@ -215,8 +300,8 @@ seam where "what a tap does" is defined for both touch and accessibility.
 
 ## Candidate 6 — Prune unused resources and stale translations
 
-**Files:** `res/` (lint reports 74 `UnusedResources`, 12 `UnusedTranslation`,
-37 `Untranslatable`, plus duplicate/oversized launcher icons).
+**Files:** `res/` (lint in 2026-06 reported 82 `UnusedResources`, 12 `UnusedTranslation`,
+37 `Untranslatable`; re-run for current counts), plus duplicate/oversized launcher icons.
 
 **Problem.** Dead drawables/strings/layouts inflate the APK and add navigation noise.
 `UnusedResources` can have false positives (resources referenced only by name from code or
@@ -232,10 +317,12 @@ land.
 
 ---
 
-## Top recommendation
+## Top recommendation (refactoring)
+
+This ranks refactors only. It does not weigh them against the defects in the status snapshot.
 
 Tackle **Candidate 2 (split `Utils.kt`)** next. It is the highest *locality* win for daily
 development, it is almost entirely mechanical (same package, rename-by-move), and it makes
 the codebase map onto the `CONTEXT.md` domain vocabulary so the next person — or the next
 AI pass — can find wallpaper, app-listing, and intent code by name instead of scrolling a
-688-line grab-bag. Do it as one commit per extracted file with a green build between each.
+700-line grab-bag. Do it as one commit per extracted file with a green build between each.
