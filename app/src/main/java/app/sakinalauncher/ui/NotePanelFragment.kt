@@ -33,7 +33,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import app.sakinalauncher.MainActivity
 import app.sakinalauncher.MainViewModel
 import app.sakinalauncher.R
 import app.sakinalauncher.data.Constants
@@ -87,19 +86,18 @@ class NotePanelFragment : Fragment() {
         ActivityResultContracts.RequestPermission(),
     ) { /* granted or not — the timer service runs either way */ }
 
-    private val pickWidgetLauncher = registerForActivityResult(
+    private val pickWidgetLauncher = registerForResultKeepingScreen(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        clearSuppressHome()
         ensureWidgetHost()
-        val host = widgetHost ?: return@registerForActivityResult
+        val host = widgetHost ?: return@registerForResultKeepingScreen
         val id = result.data?.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             pendingWidgetId,
         ) ?: pendingWidgetId
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         pendingWidgetId = id
         // Prefer provider from the pick result when info is not ready yet (OEM race).
@@ -110,33 +108,35 @@ class NotePanelFragment : Fragment() {
         if (result.resultCode != Activity.RESULT_OK && info == null && providerFromIntent == null) {
             host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         if (info != null) {
             finishWidgetSetup(id, info.provider)
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         val provider = providerFromIntent
         if (provider == null) {
             host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             requireContext().showToast(getString(R.string.widget_add_failed))
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         if (host.tryBind(id, provider)) {
             finishWidgetSetup(id, provider)
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
-        setSuppressHome()
-        bindWidgetLauncher.launch(host.createBindIntent(id, provider))
+        if (!bindWidgetLauncher.launch(host.createBindIntent(id, provider))) {
+            host.deleteId(id)
+            pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+            requireContext().showToast(getString(R.string.widget_add_failed))
+        }
     }
 
-    private val bindWidgetLauncher = registerForActivityResult(
+    private val bindWidgetLauncher = registerForResultKeepingScreen(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        clearSuppressHome()
         ensureWidgetHost()
-        val host = widgetHost ?: return@registerForActivityResult
+        val host = widgetHost ?: return@registerForResultKeepingScreen
         val id = pendingWidgetId
         // If the system already bound the id (pick race) treat as success even when
         // the bind activity returns a non-OK code.
@@ -146,26 +146,25 @@ class NotePanelFragment : Fragment() {
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             requireContext().showToast(getString(R.string.widget_bind_denied))
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         finishWidgetSetup(id)
     }
 
-    private val configureWidgetLauncher = registerForActivityResult(
+    private val configureWidgetLauncher = registerForResultKeepingScreen(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        clearSuppressHome()
         ensureWidgetHost()
-        val host = widgetHost ?: return@registerForActivityResult
+        val host = widgetHost ?: return@registerForResultKeepingScreen
         val id = pendingWidgetId
         if (result.resultCode != Activity.RESULT_OK || id == AppWidgetManager.INVALID_APPWIDGET_ID) {
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         host.persistBound(id)
         pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -547,11 +546,7 @@ class NotePanelFragment : Fragment() {
         val host = widgetHost ?: return
         val id = host.allocateId()
         pendingWidgetId = id
-        setSuppressHome()
-        runCatching {
-            pickWidgetLauncher.launch(host.createPickIntent(id))
-        }.onFailure {
-            clearSuppressHome()
+        if (!pickWidgetLauncher.launch(host.createPickIntent(id))) {
             host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             requireContext().showToast(getString(R.string.widget_add_failed))
@@ -582,11 +577,7 @@ class NotePanelFragment : Fragment() {
         }
         if (host.needsConfigure(info)) {
             pendingWidgetId = appWidgetId
-            setSuppressHome()
-            runCatching {
-                configureWidgetLauncher.launch(host.createConfigureIntent(appWidgetId, info))
-            }.onFailure {
-                clearSuppressHome()
+            if (!configureWidgetLauncher.launch(host.createConfigureIntent(appWidgetId, info))) {
                 host.persistBound(appWidgetId, knownProvider ?: info.provider)
                 pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
                 if (mode != NotePanelMode.WIDGETS) mode = NotePanelMode.WIDGETS
@@ -607,14 +598,6 @@ class NotePanelFragment : Fragment() {
             }
             widgetHost = ProductiveWidgetHostHelper(requireContext(), widgetStore)
         }
-    }
-
-    private fun setSuppressHome() {
-        (activity as? MainActivity)?.suppressHomeOnBackground = true
-    }
-
-    private fun clearSuppressHome() {
-        (activity as? MainActivity)?.suppressHomeOnBackground = false
     }
 
     @Suppress("DEPRECATION")
@@ -1133,7 +1116,6 @@ class NotePanelFragment : Fragment() {
 
     override fun onDestroyView() {
         timerSession.release()
-        clearSuppressHome()
         widgetHost?.destroy()
         widgetHost = null
         super.onDestroyView()

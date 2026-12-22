@@ -91,9 +91,8 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * When true, [onStop]/[onUserLeaveHint] must not pop the nav stack back to home.
-     * Productive widget pick/bind/configure start another activity; without this the
-     * NotePanelFragment is destroyed before the activity result can be handled, so
-     * widgets bind at the system level but never appear in the Productive store.
+     * Screens do not set this themselves: they open other activities through
+     * [app.sakinalauncher.ui.registerForResultKeepingScreen], which does.
      */
     var suppressHomeOnBackground: Boolean = false
 

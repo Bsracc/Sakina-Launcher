@@ -83,10 +83,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private var cachedKemenagCities: List<PrayerCity>? = null
 
     private val exportLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            (activity as? MainActivity)?.suppressHomeOnBackground = false
-            val uri = result.data?.data ?: return@registerForActivityResult
-            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
+        registerForResultKeepingScreen(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = result.data?.data ?: return@registerForResultKeepingScreen
+            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForResultKeepingScreen
             lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
@@ -103,10 +102,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
 
     private val importLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            (activity as? MainActivity)?.suppressHomeOnBackground = false
-            val uri = result.data?.data ?: return@registerForActivityResult
-            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
+        registerForResultKeepingScreen(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = result.data?.data ?: return@registerForResultKeepingScreen
+            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForResultKeepingScreen
             showImportConfirm(uri)
         }
 
@@ -928,15 +926,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             type = "application/json"
             putExtra(Intent.EXTRA_TITLE, "sakina-launcher-backup.json")
         }
-        // Keep MainActivity from popping to Home while the file picker is open, which
-        // would destroy this fragment and lose the result.
-        (activity as? MainActivity)?.suppressHomeOnBackground = true
-        try {
-            exportLauncher.launch(intent)
-        } catch (e: Exception) {
-            (activity as? MainActivity)?.suppressHomeOnBackground = false
-            requireContext().showToast(R.string.export_config_failed)
-        }
+        if (!exportLauncher.launch(intent)) requireContext().showToast(R.string.export_config_failed)
     }
 
     /** C2: pick a backup file via ACTION_OPEN_DOCUMENT, then confirm before applying. */
@@ -945,13 +935,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
         }
-        (activity as? MainActivity)?.suppressHomeOnBackground = true
-        try {
-            importLauncher.launch(intent)
-        } catch (e: Exception) {
-            (activity as? MainActivity)?.suppressHomeOnBackground = false
-            requireContext().showToast(R.string.import_config_no_picker)
-        }
+        if (!importLauncher.launch(intent)) requireContext().showToast(R.string.import_config_no_picker)
     }
 
     private fun showImportConfirm(uri: Uri) {
