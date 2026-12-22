@@ -310,6 +310,8 @@
     <string name="export_config_done">Settings exported</string>
     <string name="import_config_done">Settings imported</string>
     <string name="import_config_invalid">That file is not a valid Sakinah Launcher backup</string>
+    <string name="export_config_failed">Could not export settings</string>
+    <string name="import_config_no_picker">Could not open the file picker</string>
     <string name="import_config_confirm_title">Import settings?</string>
     <string name="import_config_confirm_message">This replaces your current settings, notes and to-dos with the contents of the backup file.</string>
     <string name="import_config_confirm_import">Import</string>

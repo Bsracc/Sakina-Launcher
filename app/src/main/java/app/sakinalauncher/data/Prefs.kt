@@ -183,6 +183,8 @@ class Prefs(context: Context) {
             }
         }
 
+    // A new float key must also be added to ConfigBackup.FLOAT_KEYS, or a backup
+    // import can store it as an Int and getFloat will throw.
     private fun floatPref(key: String, default: Float) =
         object : ReadWriteProperty<Prefs, Float> {
             override fun getValue(thisRef: Prefs, property: KProperty<*>) = prefs.getFloat(key, default)

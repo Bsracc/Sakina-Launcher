@@ -72,6 +72,7 @@ import java.util.Locale
 class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListener {
 
     private lateinit var prefs: Prefs
+    private var importDialog: android.app.Dialog? = null
     private lateinit var prayerStore: PrayerTimeStore
     private lateinit var prayerRepository: PrayerTimeRepository
     private lateinit var viewModel: MainViewModel
@@ -81,6 +82,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private val exportLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            (activity as? MainActivity)?.suppressHomeOnBackground = false
             val uri = result.data?.data ?: return@registerForActivityResult
             if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
             lifecycleScope.launch {
@@ -93,13 +95,14 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 }
                 if (isAdded) {
                     if (ok) requireContext().showToast(R.string.export_config_done)
-                    else requireContext().showToast(R.string.import_config_invalid)
+                    else requireContext().showToast(R.string.export_config_failed)
                 }
             }
         }
 
     private val importLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            (activity as? MainActivity)?.suppressHomeOnBackground = false
             val uri = result.data?.data ?: return@registerForActivityResult
             if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
             showImportConfirm(uri)
@@ -939,7 +942,15 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             type = "application/json"
             putExtra(Intent.EXTRA_TITLE, "sakina-launcher-backup.json")
         }
-        exportLauncher.launch(intent)
+        // Keep MainActivity from popping to Home while the file picker is open, which
+        // would destroy this fragment and lose the result.
+        (activity as? MainActivity)?.suppressHomeOnBackground = true
+        try {
+            exportLauncher.launch(intent)
+        } catch (e: Exception) {
+            (activity as? MainActivity)?.suppressHomeOnBackground = false
+            requireContext().showToast(R.string.export_config_failed)
+        }
     }
 
     /** C2: pick a backup file via ACTION_OPEN_DOCUMENT, then confirm before applying. */
@@ -948,7 +959,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
         }
-        importLauncher.launch(intent)
+        (activity as? MainActivity)?.suppressHomeOnBackground = true
+        try {
+            importLauncher.launch(intent)
+        } catch (e: Exception) {
+            (activity as? MainActivity)?.suppressHomeOnBackground = false
+            requireContext().showToast(R.string.import_config_no_picker)
+        }
     }
 
     private fun showImportConfirm(uri: Uri) {
@@ -972,6 +989,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
         negative.setOnClickListener { dialog.dismiss() }
         dialog.show()
+        importDialog = dialog
     }
 
     private fun performImport(uri: Uri) {
@@ -1446,6 +1464,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
+        // Left open over Home, its Import button would silently do nothing.
+        importDialog?.dismiss()
+        importDialog = null
         super.onDestroyView()
         _binding = null
     }

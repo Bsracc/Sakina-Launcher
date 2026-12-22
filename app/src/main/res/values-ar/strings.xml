@@ -202,4 +202,6 @@
     <string name="language_indonesian">الإندونيسية</string>
     <string name="about_title">عن Sakinah Launcher</string>
     <string name="about_message">Sakinah Launcher مشغّل هادئ وبسيط مع مركز إسلامي مدمج: أوقات الصلاة، أذكار الصباح والمساء، وسبحة.\n\nأسئلة سريعة:\n• الإعدادات: اضغط مطوّلًا على الشاشة الرئيسية.\n• قفل الشاشة: انقر مرتين (فعّل إمكانية الوصول أولًا).\n• الملاحظات والمهام والمؤقت: اسحب لفتح اللوحة الإنتاجية.\n• التطبيقات المخفية: اضغط مطوّلًا على اسم التطبيق في القائمة.\n\nمصمم للتركيز لا للتشتت.</string>
+    <string name="export_config_failed">تعذّر تصدير الإعدادات</string>
+    <string name="import_config_no_picker">تعذّر فتح منتقي الملفات</string>
 </resources>

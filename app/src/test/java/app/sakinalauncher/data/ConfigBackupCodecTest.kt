@@ -40,6 +40,29 @@ class ConfigBackupCodecTest {
     }
 
     @Test
+    fun wholeNumberFloatsSurviveARoundTripAsDecimals() {
+        val entries = linkedMapOf<String, Any>(
+            "TEXT_SIZE_SCALE" to 1.0f,
+            "PRODUCTIVE_DIALOG_WIDTH_SCALE" to 1.0f,
+        )
+
+        val payload = ConfigBackupCodec.decode(ConfigBackupCodec.encode(entries, emptyList(), emptyList()))
+
+        assertEquals(1.0, payload!!.prefsEntries["TEXT_SIZE_SCALE"])
+        assertEquals(1.0, payload.prefsEntries["PRODUCTIVE_DIALOG_WIDTH_SCALE"])
+    }
+
+    @Test
+    fun alreadyExportedFileWithAFloatWrittenAsAnIntegerDecodesAsADecimal() {
+        val oldFile = """{"format":1,"prefs":{"TEXT_SIZE_SCALE":1,"HOME_APPS_NUM":1},"notes":"[]","todos":"[]"}"""
+
+        val payload = ConfigBackupCodec.decode(oldFile)
+
+        assertEquals(1.0, payload!!.prefsEntries["TEXT_SIZE_SCALE"])
+        assertEquals(1, payload.prefsEntries["HOME_APPS_NUM"])
+    }
+
+    @Test
     fun decodeSkipsUnknownValueTypes() {
         val root = org.json.JSONObject()
         root.put("format", ConfigBackupCodec.FORMAT_VERSION)

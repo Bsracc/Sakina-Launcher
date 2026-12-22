@@ -260,6 +260,8 @@
     <string name="export_config_done">Pengaturan berhasil diekspor</string>
     <string name="import_config_done">Pengaturan berhasil diimpor</string>
     <string name="import_config_invalid">File tersebut bukan cadangan Sakinah Launcher yang valid</string>
+    <string name="export_config_failed">Tidak dapat mengekspor pengaturan</string>
+    <string name="import_config_no_picker">Tidak dapat membuka pemilih file</string>
     <string name="import_config_confirm_title">Impor pengaturan?</string>
     <string name="import_config_confirm_message">Ini akan mengganti pengaturan, catatan, dan to-do Anda saat ini dengan isi file cadangan.</string>
     <string name="import_config_confirm_import">Impor</string>
