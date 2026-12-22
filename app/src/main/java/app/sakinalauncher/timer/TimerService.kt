@@ -48,6 +48,7 @@ class TimerService : Service() {
          */
         private const val DONE_CHANNEL_ID = "timer_done"
         private const val NOTIFICATION_ID = 1001
+        private const val DONE_NOTIFICATION_ID = 1002
         private const val ACTION_START = "app.sakinalauncher.timer.START"
         private const val OVERLAY_GRACE_MS = 1200L
         const val EXTRA_SHOW_TIMER_DONE = "app.sakinalauncher.timer.SHOW_TIMER_DONE"
@@ -96,6 +97,7 @@ class TimerService : Service() {
             return
         }
         val remaining = (endElapsed - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+        cancelDoneNotification()
         goForeground(remaining)
 
         countdown?.cancel()
@@ -194,7 +196,7 @@ class TimerService : Service() {
             // No overlay permission: bring the launcher to front and let its own
             // dialog handle "time's up" — guaranteed to work without any permission,
             // and it also nudges the user toward granting overlay in Settings.
-            showFallbackActivity()
+            notifyDone(alert = true)
             return
         }
         // CRITICAL: a Service context has no Activity theme, and this layout uses
@@ -231,6 +233,7 @@ class TimerService : Service() {
 
         negative.setOnClickListener {
             dismissOverlay()
+            cancelDoneNotification()
             // Close: everything already zeroed; stop the service entirely.
             stopSelf()
         }
@@ -245,6 +248,7 @@ class TimerService : Service() {
             // Android 15 allows this from the background only while the overlay is showing.
             startCountdown()
             dismissOverlay()
+            cancelDoneNotification()
         }
 
         try {
@@ -252,19 +256,22 @@ class TimerService : Service() {
             wm.addView(view, lp)
             overlayView = view
             overlayParams = lp
+            // Some screens hide popups, and Android stops this service, popup included,
+            // about a minute after it leaves the foreground. This stays behind.
+            notifyDone(alert = false)
         } catch (e: Exception) {
             // Overlay rejected for any reason — launcher fallback.
-            showFallbackActivity()
+            notifyDone(alert = true)
         }
     }
 
     /**
-     * Timer finished with no overlay permission: surface a full-screen/heads-up
-     * notification (with the launcher's dialog as the tap target). Works on every
-     * Android version with zero extra permissions; the Settings row explains how
-     * to enable the true overlay popup.
+     * "Time's up" as a notification, with the launcher's dialog as the tap target.
+     * With [alert] it appears on screen by itself, for when there is no popup; without,
+     * it waits quietly in the shade. Works on every Android version with zero extra
+     * permissions; the Settings row explains how to enable the true overlay popup.
      */
-    private fun showFallbackActivity() {
+    private fun notifyDone(alert: Boolean) {
         // Background activity starts are restricted on Android 10+ for apps
         // without overlay permission, so a notification with a full-screen intent
         // is the reliable way to surface "time's up" over other apps. The
@@ -288,12 +295,17 @@ class TimerService : Service() {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setFullScreenIntent(contentIntent, true)
+            .setSilent(!alert)
+            .apply { if (alert) setFullScreenIntent(contentIntent, true) }
             .build()
         try {
-            nm.notify(NOTIFICATION_ID + 1, notification)
+            nm.notify(DONE_NOTIFICATION_ID, notification)
         } catch (_: Exception) {
         }
+    }
+
+    private fun cancelDoneNotification() {
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(DONE_NOTIFICATION_ID)
     }
 
     private fun dismissOverlay() {
