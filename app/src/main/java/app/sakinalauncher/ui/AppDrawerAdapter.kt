@@ -13,6 +13,7 @@ import android.widget.Filter
 import android.widget.Filterable
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -304,6 +305,10 @@ class AppDrawerAdapter(
 
     class ViewHolder(private val binding: AdapterAppDrawerBinding) :
         RecyclerView.ViewHolder(binding.root) {
+        private companion object {
+            const val GROUP_ROW_SCALE = 1.25f
+        }
+
         /** Null until this row is long-pressed; see [bind]. */
         private var menu: AdapterAppDrawerMenuBinding? = null
 
@@ -311,6 +316,7 @@ class AppDrawerAdapter(
         private var rename: AdapterAppDrawerRenameBinding? = null
         private var renameWatcher: TextWatcher? = null
         private var originalAppName = ""
+        private val rowHeight = binding.root.layoutParams.height
 
         private fun menu(): AdapterAppDrawerMenuBinding =
             menu ?: AdapterAppDrawerMenuBinding.bind(binding.appHideStub.inflate()).also { menu = it }
@@ -372,11 +378,18 @@ class AppDrawerAdapter(
             } else {
                 ""
             }
+            // Every group has a subtitle, so its row needs more air than an app's.
+            val height = if (appModel is AppModel.Group) (rowHeight * GROUP_ROW_SCALE).toInt() else rowHeight
+            if (root.layoutParams.height != height) root.updateLayoutParams { this.height = height }
             appTitleSub.isVisible = sublabel.isNotEmpty()
             if (sublabel.isNotEmpty()) {
                 appTitleSub.text = sublabel
                 appTitleSub.gravity = appLabelGravity
-                appTitleSub.setTextColor(root.context.getColorFromAttr(R.attr.primaryColorTrans50))
+                appTitleSub.setTextColor(
+                    root.context.getColorFromAttr(
+                        if (appModel is AppModel.Group) R.attr.primaryColorTrans80 else R.attr.primaryColorTrans50
+                    )
+                )
                 if (root.context.isEinkDisplay()) {
                     appTitleSub.setTextColor(
                         ContextCompat.getColor(root.context, R.color.eink_text)

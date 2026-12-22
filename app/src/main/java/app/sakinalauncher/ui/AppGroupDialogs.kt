@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
@@ -127,6 +128,7 @@ class AppGroupDialogs(private val fragment: Fragment, private val prefs: Prefs) 
     private fun askName(title: Int, initial: String, onName: (String) -> Unit) {
         val context = fragment.requireContext()
         val input = AppCompatEditText(context).apply {
+            TextViewCompat.setTextAppearance(this, R.style.TextMedium)
             setText(initial)
             setSelectAllOnFocus(true)
             hint = context.getString(R.string.app_group_name_hint)

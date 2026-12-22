@@ -60,8 +60,10 @@
         android:gravity="center_vertical"
         android:minHeight="48dp"
         android:paddingHorizontal="24dp"
+        android:drawablePadding="8dp"
         android:text="@string/app_group_new"
-        android:visibility="gone" />
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_add" />
 
     <Space
         android:layout_width="match_parent"
