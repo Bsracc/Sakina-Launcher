@@ -598,7 +598,7 @@
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
+                        android:layout_marginEnd="4dp"
                         android:padding="8dp" />
                 </LinearLayout>
 
@@ -627,7 +627,7 @@
                         style="@style/TextSmallBold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
+                        android:layout_marginEnd="4dp"
                         android:padding="8dp" />
                 </LinearLayout>
 
@@ -825,7 +825,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="end|bottom"
                         android:layout_marginEnd="4dp"
-                        android:gravity="center"
+                        android:gravity="end|center_vertical"
                         android:minWidth="48dp"
                         android:minHeight="48dp"
                         android:padding="8dp"
@@ -1524,7 +1524,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="end"
-                        android:padding="10dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp"
                         android:text="@string/off" />
                 </FrameLayout>
 
@@ -1549,7 +1550,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="end"
-                        android:padding="10dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp"
                         android:text="@string/off" />
                 </FrameLayout>
             </LinearLayout>
