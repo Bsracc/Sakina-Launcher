@@ -218,7 +218,7 @@ class MuslimCenterFragment : Fragment() {
      */
     private fun styleChip(chip: PrayerChip, active: Boolean) {
         chip.row.setBackgroundResource(
-            if (active) R.drawable.bg_prayer_row_active else R.drawable.bg_prayer_row
+            if (active) R.drawable.bg_segment_thumb else 0
         )
         chip.name.applyGlassInk(active, inactiveAlpha = 0.82f)
         chip.time.applyGlassInk(active, inactiveAlpha = 0.82f)
