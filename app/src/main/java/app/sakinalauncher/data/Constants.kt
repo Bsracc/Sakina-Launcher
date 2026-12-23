@@ -9,6 +9,9 @@ object Constants {
         const val EDIT_TIMER_DURATION = "edit_timer_duration"
         const val SWIPE_DIRECTION = "swipe_direction"
         const val DHIKR_PERIOD = "dhikr_period"
+
+        /** Id of the Settings tab to open at. */
+        const val SETTINGS_TAB = "settings_tab"
     }
 
     object Dialog {

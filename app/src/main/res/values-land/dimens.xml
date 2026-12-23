@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keeps a label within reach of its value on a wide screen. -->
+    <dimen name="settings_side_margin">100dp</dimen>
+</resources>

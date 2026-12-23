@@ -61,7 +61,7 @@
     <string name="bottom_on">Bawah: Nyala</string>
     <string name="bottom_off">Bawah: Mati</string>
     <string name="please_set_sakina_as_default_first">Silakan atur Sakinah Launcher sebagai peluncur default Anda terlebih dahulu</string>
-    <string name="hidden_apps_message">Catatan: Ketuk \'Sakinah Launcher\' di bagian atas halaman Pengaturan ini untuk menemukan aplikasi tersembunyi Anda.\n\nRincian lebih lanjut tersedia di halaman Tentang kami di bawah ini.</string>
+    <string name="hidden_apps_message">Aplikasi tersembunyi ada di Pengaturan, bagian Layar beranda.</string>
     <string name="swipe_down_for">Geser ke bawah untuk</string>
     <string name="search">Cari</string>
     <string name="notifications">Notifikasi</string>
@@ -147,7 +147,6 @@
     <string name="yesterday">Kemarin</string>
     <string name="note_last_format">Terakhir: %s</string>
     <string name="note_done">Selesai</string>
-    <string name="productive_widgets">Widget</string>
     <string name="productive_widget_notes">Catatan</string>
     <string name="productive_widget_todo">Tugas</string>
     <string name="productive_widget_timer">Timer</string>
@@ -280,6 +279,9 @@
     <plurals name="app_group_app_count">
         <item quantity="other">%1$d aplikasi</item>
     </plurals>
+    <string name="settings">Pengaturan</string>
+    <string name="general">Umum</string>
+    <string name="app_info">Info aplikasi</string>
     <string name="clock">Jam</string>
     <string name="home_next_prayer" formatted="false">%1$s %2$s lagi</string>
     <string name="hijri_date">Tanggal Hijriah</string>

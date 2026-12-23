@@ -101,7 +101,7 @@
     <string name="bottom_on">Bottom: On</string>
     <string name="bottom_off">Bottom: Off</string>
     <string name="please_set_sakina_as_default_first">Please set Sakinah Launcher as default first</string>
-    <string name="hidden_apps_message">Note: Tap on \'Sakinah Launcher\' at the top of this Settings page to find your hidden apps.\n\nMore details available in our About page.</string>
+    <string name="hidden_apps_message">Your hidden apps are in Settings, under Home screen.</string>
     <string name="swipe_down_for">Swipe down for</string>
     <string name="search">Search</string>
     <string name="notifications">Notifications</string>
@@ -190,7 +190,6 @@
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="note_last_format">Last: %s</string>
-    <string name="productive_widgets">Widgets</string>
     <string name="productive_widget_notes">Notes</string>
     <string name="productive_widget_todo">Todo</string>
     <string name="productive_widget_timer">Timer</string>
@@ -331,6 +330,9 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
+    <string name="settings">Settings</string>
+    <string name="general">General</string>
+    <string name="app_info">App info</string>
     <string name="clock">Clock</string>
     <string name="home_next_prayer" formatted="false">%1$s in %2$s</string>
     <string name="hijri_date">Hijri date</string>

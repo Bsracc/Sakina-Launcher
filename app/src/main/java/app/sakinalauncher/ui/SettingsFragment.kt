@@ -1,6 +1,7 @@
 package app.sakinalauncher.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -16,6 +17,7 @@ import android.text.Spanned
 import android.text.style.TypefaceSpan
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -27,6 +29,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.core.os.LocaleListCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -51,9 +54,11 @@ import app.sakinalauncher.data.muslim.PrayerTimeStore
 import app.sakinalauncher.databinding.FragmentSettingsBinding
 import app.sakinalauncher.helper.FontHelper
 import app.sakinalauncher.helper.ScreenTimeGoal
+import app.sakinalauncher.helper.addPressScale
 import app.sakinalauncher.helper.addSystemBarInsetsPadding
 import app.sakinalauncher.helper.animateAlpha
 import app.sakinalauncher.helper.appUsagePermissionGranted
+import app.sakinalauncher.helper.applyGlassInk
 import app.sakinalauncher.helper.frostWallpaperWhileResumed
 import app.sakinalauncher.helper.getColorFromAttr
 import app.sakinalauncher.helper.isAccessServiceEnabled
@@ -151,6 +156,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
         populateAppGroups()
+        binding.hiddenAppsValue.text = prefs.hiddenApps.size.toString()
         populateProMessage()
         populateKeyboardText()
         populateScreenTimeOnOff()
@@ -175,7 +181,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         populateProductiveSettings()
         initClickListeners()
         initObservers()
-        binding.scrollView.addSystemBarInsetsPadding()
+        binding.settingsContent.addSystemBarInsetsPadding(applyBottom = false)
+        binding.scrollView.addSystemBarInsetsPadding(applyTop = false)
+        initSectionTabs(openAt = arguments?.getInt(Constants.Key.SETTINGS_TAB)?.takeIf { savedInstanceState == null })
 
         FontHelper.applyFont(binding.root, prefs)
 
@@ -206,6 +214,72 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
+    private fun sectionTabs(): List<Pair<TextView, View>> = listOf(
+        binding.tabHome to binding.sectionHome,
+        binding.tabAppearance to binding.sectionAppearance,
+        binding.tabGestures to binding.sectionGestures,
+        binding.tabMuslim to binding.sectionMuslim,
+        binding.tabProductive to binding.sectionProductive,
+        binding.tabMindful to binding.sectionMindful,
+        binding.tabGeneral to binding.sectionGeneral,
+    )
+
+    /**
+     * The tabs jump to a section, and follow the list when the user scrolls it. A short last
+     * section cannot reach the top, so after a jump the tapped tab stays selected until the
+     * user touches the list.
+     */
+    @SuppressLint("ClickableViewAccessibility") // only watches; the ScrollView still handles the touch
+    private fun initSectionTabs(openAt: Int?) {
+        var jumped = false
+        sectionTabs().forEach { (tab, section) ->
+            tab.addPressScale(0.95f)
+            tab.setOnClickListener {
+                onClick(tab) // closes an open picker
+                jumped = true
+                selectTab(tab)
+                binding.scrollView.smoothScrollTo(0, section.jumpTop())
+            }
+        }
+        binding.scrollView.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_MOVE) jumped = false
+            false
+        }
+        binding.scrollView.setOnScrollChangeListener { _, _, _, _, _ ->
+            if (!jumped) selectTab(tabInView())
+        }
+        binding.scrollView.doOnLayout {
+            val binding = _binding ?: return@doOnLayout
+            val target = sectionTabs().firstOrNull { it.first.id == openAt }
+            if (target != null) {
+                jumped = true
+                binding.scrollView.scrollTo(0, target.second.jumpTop())
+            }
+            selectTab(target?.first ?: tabInView(), animate = false)
+        }
+    }
+
+    /** Leaves the heading just clear of the list's faded top edge. */
+    private fun View.jumpTop() = (top - binding.scrollView.verticalFadingEdgeLength).coerceAtLeast(0)
+
+    private fun tabInView(): TextView {
+        val list = binding.scrollView
+        val atEnd = list.scrollY > 0 && !list.canScrollVertically(1)
+        val line = list.scrollY + list.height / 4
+        return sectionTabs().run { if (atEnd) last() else last { it.second.top <= line || it == first() } }.first
+    }
+
+    private fun selectTab(selected: TextView, animate: Boolean = true) {
+        if (selected.isSelected) return
+        sectionTabs().forEach { (tab, _) ->
+            tab.isSelected = tab == selected
+            tab.setBackgroundResource(if (tab == selected) R.drawable.bg_segment_thumb else 0)
+            tab.applyGlassInk(tab == selected, inactiveAlpha = 0.8f, animate = animate)
+        }
+        val strip = binding.sectionTabsScroll
+        strip.smoothScrollTo(selected.left - (strip.width - selected.width) / 2, 0)
+    }
+
     override fun onClick(view: View) {
         binding.appsNumSelectLayout.visibility = View.GONE
         binding.appsNumLabel.visibility = View.VISIBLE
@@ -215,6 +289,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         // Expanding picker grids replace the row they sit in (FrameLayout stacking):
         // the row label and value must go with them or the three layers overlap.
         showThemeRow(true)
+        showSwipeDownRow(true)
         if (view.id != R.id.textSizeMinus && view.id != R.id.textSizePlus) {
             if (binding.textSizesLayout.isVisible) {
                 binding.textSizesLayout.visibility = View.GONE
@@ -227,7 +302,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         showAlignmentRow(true)
 
         when (view.id) {
-            R.id.sakinaHiddenApps -> showHiddenApps()
+            R.id.btnBack -> requireActivity().onBackPressedDispatcher.onBackPressed()
+            R.id.hiddenAppsValue -> showHiddenApps()
             R.id.moreFeatures -> requireContext().openUrl("https://github.com/Bsraccc1/Sakina-Launcher")
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
             R.id.mindfulLaunchToggle -> toggleMindfulLaunch()
@@ -278,8 +354,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 showTextSizeRow(false)
             }
 
-            R.id.tvGestures -> binding.flSwipeDown.visibility = View.VISIBLE
-
             R.id.maxApps0 -> updateHomeAppsNum(0)
             R.id.maxApps1 -> updateHomeAppsNum(1)
             R.id.maxApps2 -> updateHomeAppsNum(2)
@@ -297,7 +371,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
             R.id.swipeLeftApp -> showSwipeTargetPicker(isLeft = true)
             R.id.swipeRightApp -> showSwipeTargetPicker(isLeft = false)
-            R.id.swipeDownAction -> binding.swipeDownSelectLayout.visibility = View.VISIBLE
+            R.id.swipeDownAction -> {
+                binding.swipeDownSelectLayout.visibility = View.VISIBLE
+                showSwipeDownRow(false)
+            }
             R.id.notifications -> updateSwipeDownAction(Constants.SwipeDownAction.NOTIFICATIONS)
             R.id.search -> updateSwipeDownAction(Constants.SwipeDownAction.SEARCH)
             R.id.prayerRegion -> showPrayerRegionPicker()
@@ -341,7 +418,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun initClickListeners() {
-        binding.sakinaHiddenApps.setOnClickListener(this)
+        binding.btnBack.setOnClickListener(this)
+        binding.btnBack.addPressScale(0.9f)
+        binding.hiddenAppsValue.setOnClickListener(this)
         binding.scrollLayout.setOnClickListener(this)
         binding.appInfo.setOnClickListener(this)
         binding.setLauncher.setOnClickListener(this)
@@ -373,7 +452,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.prayerRegion.setOnClickListener(this)
         binding.prayerProvider.setOnClickListener(this)
         binding.prayerAutoDetect.setOnClickListener(this)
-        binding.tvGestures.setOnClickListener(this)
         binding.swipeDownAction.setOnClickListener(this)
         binding.search.setOnClickListener(this)
         binding.notifications.setOnClickListener(this)
@@ -414,7 +492,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.toggleLock.setOnLongClickListener(this)
 
         listOf(
-            binding.homeAppsNum, binding.appGroupsValue, binding.autoShowKeyboard,
+            binding.homeAppsNum, binding.appGroupsValue, binding.hiddenAppsValue, binding.autoShowKeyboard,
             binding.screenTimeOnOff, binding.screenTimeGoalValue, binding.homeClock,
             binding.homeDate, binding.homeHijriDate, binding.homeNextPrayer,
             binding.alignment, binding.statusBar, binding.dailyWallpaper, binding.solidBackground,
@@ -422,7 +500,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             binding.swipeLeftApp, binding.swipeRightApp, binding.swipeDownAction,
             binding.toggleLock, binding.homeButtonRecents, binding.mindfulLaunchToggle,
             binding.mindfulLaunchDelay, binding.mindfulAppsValue, binding.overlayPermissionValue,
-            binding.exportConfig, binding.importConfig,
+            binding.exportConfig, binding.importConfig, binding.setLauncher,
+            binding.aboutSakina, binding.moreFeatures, binding.appInfo,
         ).forEach { useWholeRow(it) }
     }
 
@@ -680,6 +759,11 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun showAlignmentRow(show: Boolean) {
         binding.alignmentLabel.visibility = if (show) View.VISIBLE else View.GONE
         binding.alignment.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun showSwipeDownRow(show: Boolean) {
+        binding.swipeDownLabel.visibility = if (show) View.VISIBLE else View.GONE
+        binding.swipeDownAction.visibility = if (show) View.VISIBLE else View.GONE
     }
 
     private fun showThemeRow(show: Boolean) {

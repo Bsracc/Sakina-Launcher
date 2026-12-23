@@ -285,7 +285,10 @@ class MuslimCenterFragment : Fragment() {
     }
 
     private fun openSettings() {
-        findNavController().navigate(R.id.settingsFragment)
+        findNavController().navigate(
+            R.id.settingsFragment,
+            bundleOf(Constants.Key.SETTINGS_TAB to R.id.tabMuslim),
+        )
     }
 
     private fun openDhikr(period: DhikrPeriod) {

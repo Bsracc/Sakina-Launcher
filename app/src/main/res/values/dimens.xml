@@ -28,6 +28,7 @@
     <dimen name="productive_edge_margin">20dp</dimen>
     <dimen name="productive_edge_margin_compact">20dp</dimen>
     <dimen name="productive_header_top">36dp</dimen>
+    <dimen name="screen_header_top">32dp</dimen>
     <dimen name="productive_widget_gap">12dp</dimen>
     <dimen name="productive_segment_tab_width">60dp</dimen>
     <dimen name="productive_segment_tab_height">44dp</dimen>
@@ -40,4 +41,6 @@
     <!-- How much a glass dialog darkens the blurred screen behind it. The dark theme needs
          more, to hold white ink over a white wallpaper (see DialogGlassTest). -->
     <item name="dialog_glass_dim" format="float" type="dimen">0.2</item>
+
+    <dimen name="settings_side_margin">12dp</dimen>
 </resources>
