@@ -20,6 +20,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.core.widget.TextViewCompat
 import app.sakinalauncher.R
 import kotlin.math.roundToInt
 
@@ -232,11 +233,13 @@ object AppDialog {
 }
 
 /**
- * Shows a unified single-choice list dialog (title + tappable option rows).
+ * Shows a unified single-choice list dialog (title + tappable option rows). [current] is the
+ * index of the option in use, marked with a check; leave it out for a list of actions.
  */
 fun Context.showAppListDialog(
     title: CharSequence,
     options: List<CharSequence>,
+    current: Int? = null,
     widthScale: Float? = null,
     onSelected: (Int) -> Unit,
 ): Dialog {
@@ -249,6 +252,12 @@ fun Context.showAppListDialog(
     options.forEachIndexed { index, label ->
         val row = inflater.inflate(R.layout.item_app_dialog_option, container, false) as TextView
         row.text = label
+        if (index == current) {
+            row.isSelected = true
+            row.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_check, 0)
+            // Without a tint the icon can keep its old colour after a theme switch.
+            TextViewCompat.setCompoundDrawableTintList(row, row.textColors)
+        }
         row.setOnClickListener {
             onSelected(index)
             dialog.dismiss()

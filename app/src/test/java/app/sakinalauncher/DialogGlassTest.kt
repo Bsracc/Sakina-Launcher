@@ -10,9 +10,11 @@ import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import app.sakinalauncher.data.Constants
@@ -160,6 +162,16 @@ class DialogGlassTest : LauncherFlowTest() {
         assertTrue(dialog.window!!.attributes.height in 1 until screen.heightPixels)
         val margins = card().layoutParams as ViewGroup.MarginLayoutParams
         assertEquals(0, margins.leftMargin + margins.topMargin + margins.rightMargin + margins.bottomMargin)
+    }
+
+    @Test
+    fun choiceListMarksOnlyTheCurrentChoice() {
+        prefs.fontFamily = Constants.FontFamily.OUTFIT
+        openFontChoices(blur = true)
+        val rows = dialog().findViewById<ViewGroup>(R.id.dialogOptions).children.map { it as TextView }.toList()
+        val marked = rows.filter { it.isSelected }
+        assertEquals(listOf(activity.getString(R.string.font_outfit)), marked.map { it.text.toString() })
+        assertEquals(marked, rows.filter { it.compoundDrawablesRelative[2] != null })
     }
 
     @Test

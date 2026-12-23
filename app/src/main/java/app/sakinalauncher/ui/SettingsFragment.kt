@@ -11,6 +11,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -45,6 +48,7 @@ import app.sakinalauncher.data.muslim.PrayerProvider
 import app.sakinalauncher.data.muslim.PrayerTimeRepository
 import app.sakinalauncher.data.muslim.PrayerTimeStore
 import app.sakinalauncher.databinding.FragmentSettingsBinding
+import app.sakinalauncher.helper.FontHelper
 import app.sakinalauncher.helper.ScreenTimeGoal
 import app.sakinalauncher.helper.addSystemBarInsetsPadding
 import app.sakinalauncher.helper.animateAlpha
@@ -66,6 +70,7 @@ import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.Locale
+import kotlin.math.abs
 
 class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListener {
 
@@ -171,7 +176,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         initObservers()
         binding.scrollView.addSystemBarInsetsPadding()
 
-        app.sakinalauncher.helper.FontHelper.applyFont(binding.root, prefs)
+        FontHelper.applyFont(binding.root, prefs)
 
         // Fade the dim overlay in when entering settings, and fade it back out
         // on exit. Duration is deliberately long enough to be clearly visible.
@@ -745,18 +750,22 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateLanguage() {
-        val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-        binding.languageText.text = if (tag.startsWith("in") || tag.startsWith("id")) {
+        binding.languageText.text = if (isIndonesian()) {
             getString(R.string.language_indonesian)
         } else {
             getString(R.string.language_english)
         }
     }
 
+    private fun isIndonesian(): Boolean {
+        val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        return tag.startsWith("in") || tag.startsWith("id")
+    }
+
     private fun showLanguagePicker() {
         val tags = arrayOf("en", "in")
         val labels = listOf(getString(R.string.language_english), getString(R.string.language_indonesian))
-        showScreenListDialog(getString(R.string.language), labels) { which ->
+        showScreenListDialog(getString(R.string.language), labels, if (isIndonesian()) 1 else 0) { which ->
             // setApplicationLocales restarts the activity on API 33+, and the restart can
             // land before this lambda finishes. Touching `binding` afterwards then hit a
             // destroyed view (NPE in populateLanguage); the recreated fragment repopulates
@@ -767,7 +776,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateFontText() {
-        binding.fontText.text = app.sakinalauncher.helper.FontHelper.labelFor(requireContext(), prefs.fontFamily)
+        binding.fontText.text = FontHelper.labelFor(requireContext(), prefs.fontFamily)
     }
 
     private fun populateProductiveSettings() {
@@ -794,7 +803,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             getString(R.string.dialog_width_90),
             getString(R.string.dialog_width_100),
         )
-        showScreenListDialog(getString(R.string.productive_dialog_width), labels) { which ->
+        val current = scales.indices.minBy { abs(scales[it] - prefs.productiveDialogWidthScale) }
+        showScreenListDialog(getString(R.string.productive_dialog_width), labels, current) { which ->
             prefs.productiveDialogWidthScale = scales[which]
             populateProductiveSettings()
             // Immediate preview so the chosen % is obviously different.
@@ -834,15 +844,22 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             Constants.FontFamily.SERIF,
             Constants.FontFamily.MONOSPACE,
         )
-        val labels = values.map {
-            app.sakinalauncher.helper.FontHelper.labelFor(requireContext(), it)
-        }
-        showScreenListDialog(getString(R.string.font), labels) { which ->
+        val labels = values.map { inItsOwnFont(it) }
+        showScreenListDialog(getString(R.string.font), labels, values.indexOf(prefs.fontFamily)) { which ->
             if (prefs.fontFamily != values[which]) {
                 prefs.fontFamily = values[which]
                 populateFontText()
                 requireActivity().recreate()
             }
+        }
+    }
+
+    private fun inItsOwnFont(fontFamily: Int): CharSequence {
+        val name = FontHelper.labelFor(requireContext(), fontFamily)
+        val typeface = FontHelper.typefaceFor(requireContext(), fontFamily)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || typeface == null) return name
+        return SpannableString(name).apply {
+            setSpan(TypefaceSpan(typeface), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 
@@ -910,7 +927,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             getString(R.string.mindful_launch_delay_4),
             getString(R.string.mindful_launch_delay_5),
         )
-        showScreenListDialog(getString(R.string.mindful_launch_delay), labels) { which ->
+        showScreenListDialog(getString(R.string.mindful_launch_delay), labels, values.indexOf(prefs.mindfulDelaySeconds)) { which ->
             prefs.mindfulDelaySeconds = values[which]
             populateMindfulSettings()
         }
@@ -940,7 +957,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             "30m", "1h", "1h 30m", "2h", "3h", "4h", "5h", "6h"
         )
         val minutes = listOf(0, 30, 60, 90, 120, 180, 240, 300, 360)
-        showScreenListDialog(getString(R.string.screen_time_goal_target), options) { which ->
+        val current = minutes.indexOf(prefs.dailyScreenTimeGoalMinutes)
+        showScreenListDialog(getString(R.string.screen_time_goal_target), options, current) { which ->
             val selected = minutes[which]
             prefs.dailyScreenTimeGoalMinutes = selected
             populateScreenTimeGoal()
@@ -1133,6 +1151,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         showScreenListDialog(
             getString(if (isLeft) R.string.swipe_left_for else R.string.swipe_right_for),
             labels,
+            targetValues.indexOf(if (isLeft) prefs.swipeLeftTarget else prefs.swipeRightTarget),
         ) { which ->
             if (isLeft) {
                 prefs.swipeLeftTarget = targetValues[which]
@@ -1199,7 +1218,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun showPrayerProviderPicker() {
         val providers = arrayOf(PrayerProvider.KEMENAG, PrayerProvider.GLOBAL)
         val labels = listOf(getString(R.string.prayer_provider_kemenag), getString(R.string.prayer_provider_global))
-        showScreenListDialog(getString(R.string.prayer_source_setting), labels) { which ->
+        showScreenListDialog(getString(R.string.prayer_source_setting), labels, providers.indexOf(prayerStore.provider)) { which ->
             prayerStore.provider = providers[which]
             prayerStore.autoDetectLocation = false
             populatePrayerRegion()

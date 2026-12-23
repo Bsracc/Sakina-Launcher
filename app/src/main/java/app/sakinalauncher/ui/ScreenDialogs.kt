@@ -25,8 +25,9 @@ fun Fragment.screenDialog(
 fun Fragment.showScreenListDialog(
     title: CharSequence,
     options: List<CharSequence>,
+    current: Int? = null,
     onSelected: (Int) -> Unit,
-): Dialog = requireContext().showAppListDialog(title, options, onSelected = onSelected)
+): Dialog = requireContext().showAppListDialog(title, options, current, onSelected = onSelected)
     .also { closeWithScreen(it) }
 
 /** [messageDialog] with a Close button, closed together with this screen like [screenDialog]. */
