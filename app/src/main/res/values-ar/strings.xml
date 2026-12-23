@@ -245,4 +245,69 @@
         <item>ذو القعدة</item>
         <item>ذو الحجة</item>
     </string-array>
+    <string name="muslim_after_prayer_title">بعد الصلاة</string>
+    <string name="dzikir_source_combined">المصادر: almanhaj.or.id - rumaysho.com</string>
+    <string name="nav_back">رجوع</string>
+    <string name="dzikir_setelah_shalat">أذكار بعد الصلاة</string>
+    <string name="dhikr_tab_morning">الصباح</string>
+    <string name="dhikr_tab_evening">المساء</string>
+    <string name="dhikr_tab_after_prayer">بعد الصلاة</string>
+    <string name="overlay_permission_label">نافذة المؤقت فوق التطبيقات الأخرى</string>
+    <string name="overlay_already_enabled">النافذة المنبثقة مسموح بها بالفعل</string>
+    <string name="solid_background">خلفية بلون واحد</string>
+    <string name="font">الخط</string>
+    <string name="font_system_default">خط النظام</string>
+    <string name="font_serif">مذيّل</string>
+    <string name="font_monospace">ثابت العرض</string>
+    <string name="theme_automatic">تلقائي</string>
+    <string name="theme_automatic_resolved">تلقائي (%1$s)</string>
+    <string name="thank_you">شكرًا لك!</string>
+    <string name="mindful_badge_desc">الفتح المتأني مفعّل لهذا التطبيق</string>
+    <string name="mindful_not_selected_desc">غير محدد للفتح المتأني</string>
+    <string name="timer_done_title">انتهى الوقت</string>
+    <string name="timer_done_message">انتهى المؤقت.</string>
+    <string name="timer_add_time">إضافة وقت</string>
+    <string name="timer_notification_title">مؤقت التركيز</string>
+    <string name="timer_notification_message">متبقٍ %1$s</string>
+    <string name="timer_overlay_title">انتهى الوقت</string>
+    <string name="timer_overlay_message">انتهى مؤقت التركيز.</string>
+    <string name="timer_overlay_add">إضافة وقت</string>
+    <string name="timer_overlay_close">إغلاق</string>
+    <string name="prayer_source">المصدر: مزوّد أوقات الصلاة</string>
+    <string name="prayer_source_live" formatted="false">المصدر: %1$s - آخر تحديث %2$s</string>
+    <string name="prayer_source_cached" formatted="false">المصدر: %1$s - %2$s - آخر تحديث %3$s</string>
+    <string name="dzikir_section_title">الأذكار</string>
+    <string name="dhikr_position" formatted="false">%1$d من %2$d</string>
+    <string name="dzikir_source">المصدر: almanhaj.or.id</string>
+    <string name="dhikr_readings_short">أذكار</string>
+    <string name="mindful_launch">الفتح المتأني</string>
+    <string name="mindful_launch_summary">توقّف لحظة قبل فتح التطبيقات التي تحددها كمشتتة، لتتمكن من تغيير رأيك.</string>
+    <string name="mindful_launch_master_toggle">الفتح المتأني</string>
+    <string name="mindful_launch_delay">مدة العد التنازلي</string>
+    <string name="mindful_launch_delay_3">3 ثوانٍ</string>
+    <string name="mindful_launch_delay_4">4 ثوانٍ</string>
+    <string name="mindful_launch_delay_5">5 ثوانٍ</string>
+    <string name="mindful_launch_opt_in">التوقف قبل الفتح</string>
+    <string name="mindful_launch_opt_in_add">إضافة تطبيقات للتوقف قبل فتحها</string>
+    <string name="mindful_launch_hint">سيُفتح قريبًا. خذ نفسًا. لا يزال بإمكانك الإلغاء.</string>
+    <string name="mindful_cancel_action">إلغاء</string>
+    <string name="mindful_launch_cancelled">أُلغي الفتح</string>
+    <string name="screen_time_goal">الهدف اليومي لوقت الشاشة</string>
+    <string name="screen_time_goal_summary">حدّد حدًا يوميًا وتلقَّ تذكيرًا عند بلوغه.</string>
+    <string name="screen_time_goal_target">الهدف اليومي</string>
+    <string name="screen_time_goal_off">متوقف</string>
+    <string name="screen_time_goal_progress">التقدم نحو الهدف: %1$s من %2$s</string>
+    <string name="screen_time_goal_reached_title">بلغت الحد اليومي لوقت الشاشة</string>
+    <string name="screen_time_goal_reached_text">استخدمت الهاتف %1$s اليوم. حدّك اليومي %2$s. هل حان وقت الاستراحة؟</string>
+    <string name="screen_time_goal_missed_title">ضمن هدف وقت الشاشة</string>
+    <string name="screen_time_goal_missed_text">بقيت اليوم ضمن حدّ %1$s. أحسنت.</string>
+    <string name="screen_time_goal_channel">هدف وقت الشاشة</string>
+    <string name="export_config">تصدير الإعدادات</string>
+    <string name="import_config">استيراد الإعدادات</string>
+    <string name="export_config_done">تم تصدير الإعدادات</string>
+    <string name="import_config_done">تم استيراد الإعدادات</string>
+    <string name="import_config_invalid">هذا الملف ليس نسخة احتياطية صالحة من Sakinah Launcher</string>
+    <string name="import_config_confirm_title">استيراد الإعدادات؟</string>
+    <string name="import_config_confirm_message">سيستبدل هذا إعداداتك وملاحظاتك ومهامك الحالية بمحتويات ملف النسخة الاحتياطية.</string>
+    <string name="import_config_confirm_import">استيراد</string>
 </resources>

@@ -300,4 +300,22 @@
         <item>Dzulqaidah</item>
         <item>Dzulhijjah</item>
     </string-array>
+    <string name="solid_background">Latar polos</string>
+    <string name="font">Font</string>
+    <string name="font_system_default">Bawaan sistem</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_monospace">Monospace</string>
+    <string name="theme_automatic">Otomatis</string>
+    <string name="theme_automatic_resolved">Otomatis (%1$s)</string>
+    <string name="thank_you">Terima kasih!</string>
+    <string name="mindful_badge_desc">Peluncuran mindful aktif untuk aplikasi ini</string>
+    <string name="mindful_not_selected_desc">Tidak dipilih untuk peluncuran mindful</string>
+    <string name="about_title">Tentang Sakinah Launcher</string>
+    <string name="about_message">Sakinah Launcher adalah launcher yang tenang dan minimalis dengan Pusat Muslim bawaan: waktu shalat, dzikir pagi &amp; petang, dan penghitung tasbih.\n\nTanya jawab singkat:\n• Buka Pengaturan: tekan lama layar beranda.\n• Kunci layar: ketuk dua kali layar beranda (aktifkan dulu aksesibilitas di Pengaturan).\n• Catatan, Todo &amp; Timer: geser untuk membuka panel Produktif.\n• Sembunyikan aplikasi: tekan lama nama aplikasi di daftar aplikasi.\n\nDibuat untuk fokus, bukan gangguan.</string>
+    <string name="pin_shortcuts_not_supported">Menyematkan pintasan tidak didukung</string>
+    <string name="shortcut_pinned">Pintasan disematkan</string>
+    <string name="shortcut_pin_failed">Gagal menyematkan pintasan</string>
+    <string name="invalid_pin_request">Permintaan sematan tidak valid</string>
+    <string name="dzikir_section_title">Dzikir</string>
+    <string name="dhikr_readings_short">Bacaan</string>
 </resources><!-- Indonesian -->
