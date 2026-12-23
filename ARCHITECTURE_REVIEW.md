@@ -31,8 +31,6 @@ after this one keep the original analysis, with outdated figures corrected.
   `ProductiveWidgetStore.updateHeight`, `helper/AppUsageStats.kt`,
   `helper/AppFilterHelper.kt`, `data/DrawerCharacterModel.kt`.
 - **Features with no UI:** note pinning, move-to-todo and undo exist only in `NotePanelStore`.
-- `action_muslimCenterFragment_to_dhikrPagerFragment` is unused; the code navigates by
-  destination id.
 - **Placeholders:** `res/xml/accessibility_service_config.xml` names a sample settings
   activity, and `URL_*` links in `data/Constants.kt:155-162` all point at the repo.
 - `res/values/.hermes-tmp.BLs3vO` is an empty tracked file.

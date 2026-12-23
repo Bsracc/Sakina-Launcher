@@ -30,6 +30,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.navOptions
 import app.sakinalauncher.MainViewModel
 import app.sakinalauncher.R
 import app.sakinalauncher.data.AppGroup
@@ -718,39 +719,28 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
     }
 
-    private fun openNotePanel(mode: NotePanelMode, isLeft: Boolean) {
-        val navController = findNavController()
-        if (navController.currentDestination?.id == R.id.notePanelFragment) return
-        val direction = if (isLeft) Constants.SwipeDirection.LEFT else Constants.SwipeDirection.RIGHT
-        val args = bundleOf(
-            Constants.Key.NOTE_PANEL_MODE to mode.name,
-            Constants.Key.SWIPE_DIRECTION to direction
-        )
-        try {
-            navController.navigate(R.id.action_mainFragment_to_notePanelFragment, args)
-        } catch (e: Exception) {
-            try {
-                navController.navigate(R.id.notePanelFragment, args)
-            } catch (fallbackException: Exception) {
-                fallbackException.printStackTrace()
-            }
-        }
-    }
+    private fun openNotePanel(mode: NotePanelMode, isLeft: Boolean) =
+        openPanel(R.id.notePanelFragment, isLeft, Constants.Key.NOTE_PANEL_MODE to mode.name)
 
-    private fun openMuslimCenter(isLeft: Boolean) {
+    private fun openMuslimCenter(isLeft: Boolean) = openPanel(R.id.muslimCenterFragment, isLeft)
+
+    /** Panels come in from the side the finger pulls them from, and leave the same way. */
+    private fun openPanel(destination: Int, isLeft: Boolean, vararg args: Pair<String, Any?>) {
         val navController = findNavController()
-        if (navController.currentDestination?.id == R.id.muslimCenterFragment) return
+        if (navController.currentDestination?.id != R.id.mainFragment) return
         val direction = if (isLeft) Constants.SwipeDirection.LEFT else Constants.SwipeDirection.RIGHT
-        val args = bundleOf(Constants.Key.SWIPE_DIRECTION to direction)
-        try {
-            navController.navigate(R.id.action_mainFragment_to_muslimCenterFragment, args)
-        } catch (e: Exception) {
-            try {
-                navController.navigate(R.id.muslimCenterFragment, args)
-            } catch (fallbackException: Exception) {
-                fallbackException.printStackTrace()
-            }
-        }
+        navController.navigate(
+            destination,
+            bundleOf(Constants.Key.SWIPE_DIRECTION to direction, *args),
+            navOptions {
+                anim {
+                    enter = if (isLeft) R.anim.panel_enter_right else R.anim.panel_enter_left
+                    exit = R.anim.fade_exit
+                    popEnter = R.anim.fade_enter
+                    popExit = if (isLeft) R.anim.panel_exit_right else R.anim.panel_exit_left
+                }
+            },
+        )
     }
 
     private fun openSwipeLeftApp() {
