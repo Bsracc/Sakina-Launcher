@@ -22,7 +22,7 @@ class CircularTimerView @JvmOverloads constructor(
             invalidate()
         }
 
-    private val strokeWidthPx = 10f * resources.displayMetrics.density
+    private val strokeWidthPx = 5f * resources.displayMetrics.density
     private val bounds = RectF()
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
