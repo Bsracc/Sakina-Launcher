@@ -29,6 +29,7 @@ import app.sakinalauncher.data.AppGroupStore
 import app.sakinalauncher.data.AppModel
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.helper.AppDialog
+import app.sakinalauncher.helper.FontHelper.withChosenFont
 import app.sakinalauncher.helper.dpToPx
 import app.sakinalauncher.helper.getAppsList
 import app.sakinalauncher.helper.labelWithProfile
@@ -308,7 +309,7 @@ class AppGroupDialogs(private val fragment: Fragment, private val prefs: Prefs) 
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val row = convertView ?: LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_group_app_choice, parent, false)
+                .inflate(R.layout.item_group_app_choice, parent, false).withChosenFont()
             val app = shown[position]
             row.findViewById<TextView>(R.id.appChoiceLabel).text = app.labelWithProfile(row.context)
             bindCheck(row, app in selected)

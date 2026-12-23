@@ -21,6 +21,7 @@ import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.sakinalauncher.R
+import app.sakinalauncher.helper.FontHelper.withChosenFont
 import app.sakinalauncher.helper.GlassBlur
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.MainActivity
@@ -205,7 +206,7 @@ class TimerService : Service() {
         // bare service context throws Resources.NotFoundException -> crash when
         // the timer finishes while another app is open. Wrap with the app theme.
         val themed = ContextThemeWrapper(this, R.style.AppTheme)
-        val view = LayoutInflater.from(themed).inflate(R.layout.dialog_timer_done, null)
+        val view = LayoutInflater.from(themed).inflate(R.layout.dialog_timer_done, null).withChosenFont()
         view.findViewById<TextView>(R.id.dialogTitle).setText(R.string.timer_overlay_title)
         view.findViewById<TextView>(R.id.dialogMessage).setText(R.string.timer_overlay_message)
         val positive = view.findViewById<TextView>(R.id.dialogPositive)

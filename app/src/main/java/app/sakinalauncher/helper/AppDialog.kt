@@ -22,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
 import app.sakinalauncher.R
+import app.sakinalauncher.helper.FontHelper.withChosenFont
 import kotlin.math.roundToInt
 
 /**
@@ -48,7 +49,7 @@ object AppDialog {
         // Theme with windowMinWidth* = 0% so scale is not clamped by the system.
         val dialog = Dialog(context, R.style.AppDialogTheme)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        dialog.setContentView(contentView)
+        dialog.setContentView(contentView.withChosenFont())
 
         val card = contentView.findViewById<View>(R.id.dialogCard)
         val screenW = screenWidthPx(context)
@@ -250,7 +251,7 @@ fun Context.showAppListDialog(
 
     val dialog = AppDialog.create(this, view, widthScale = widthScale)
     options.forEachIndexed { index, label ->
-        val row = inflater.inflate(R.layout.item_app_dialog_option, container, false) as TextView
+        val row = (inflater.inflate(R.layout.item_app_dialog_option, container, false) as TextView).withChosenFont()
         row.text = label
         if (index == current) {
             row.isSelected = true

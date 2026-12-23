@@ -22,6 +22,7 @@ import app.sakinalauncher.data.AppModel
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.databinding.FragmentAppDrawerBinding
+import app.sakinalauncher.helper.FontHelper.withChosenFont
 import app.sakinalauncher.helper.addSystemBarInsetsPadding
 import app.sakinalauncher.helper.deletePinnedShortcut
 import app.sakinalauncher.helper.frostWallpaperWhileResumed
@@ -92,6 +93,7 @@ class AppDrawerFragment : Fragment() {
     }
 
     private fun initViews() {
+        binding.root.withChosenFont()
         if (flag == Constants.FLAG_HIDDEN_APPS)
             binding.search.queryHint = getString(R.string.hidden_apps)
         else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP || flag == Constants.FLAG_SET_MINDFUL_APP)

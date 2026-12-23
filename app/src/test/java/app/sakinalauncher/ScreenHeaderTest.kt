@@ -3,6 +3,7 @@ package app.sakinalauncher
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import app.sakinalauncher.data.Constants
 import org.junit.Assert.assertEquals
@@ -42,6 +43,24 @@ class ScreenHeaderTest : LauncherFlowTest() {
             settle()
         }
     }
+
+    @Test
+    fun theDrawerAndDialogsUseTheChosenFontToo() {
+        prefs.fontFamily = Constants.FontFamily.SERIF
+        openDrawer(Constants.FLAG_LAUNCH_APP)
+        assertSerif(drawerRows().first().findViewById(R.id.appTitle))
+
+        navController().navigate(R.id.settingsFragment)
+        settle()
+        (activity.findViewById<View>(R.id.homeHijriDate).parent as View).performClick()
+        settle()
+        assertSerif(dialog().findViewById(R.id.dialogTitle))
+        assertSerif(dialog().findViewById<ViewGroup>(R.id.dialogOptions).getChildAt(0) as TextView)
+    }
+
+    /** In any weight. */
+    private fun assertSerif(view: TextView) =
+        assertEquals(Typeface.create(Typeface.SERIF, view.typeface.style), view.typeface)
 
     /** As when the phone turns dark while the launcher follows the system theme. */
     @Test

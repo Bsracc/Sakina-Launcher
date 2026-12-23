@@ -25,6 +25,7 @@ import app.sakinalauncher.databinding.AdapterAppDrawerBinding
 import app.sakinalauncher.databinding.AdapterAppDrawerMenuBinding
 import app.sakinalauncher.databinding.AdapterAppDrawerRenameBinding
 import app.sakinalauncher.databinding.AdapterPrivateSpaceHeaderBinding
+import app.sakinalauncher.helper.FontHelper.withChosenFont
 import app.sakinalauncher.helper.getColorFromAttr
 import app.sakinalauncher.helper.hideKeyboard
 import app.sakinalauncher.helper.isEinkDisplay
@@ -111,7 +112,7 @@ class AppDrawerAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        return when (viewType) {
+        val holder = when (viewType) {
             VIEW_TYPE_PRIVATE_HEADER -> PrivateSpaceHeaderViewHolder(
                 AdapterPrivateSpaceHeaderBinding.inflate(
                     LayoutInflater.from(parent.context),
@@ -134,6 +135,8 @@ class AppDrawerAdapter(
                 }
             )
         }
+        holder.itemView.withChosenFont()
+        return holder
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
@@ -318,10 +321,10 @@ class AppDrawerAdapter(
         private val rowHeight = binding.root.layoutParams.height
 
         private fun menu(): AdapterAppDrawerMenuBinding =
-            menu ?: AdapterAppDrawerMenuBinding.bind(binding.appHideStub.inflate()).also { menu = it }
+            menu ?: AdapterAppDrawerMenuBinding.bind(binding.appHideStub.inflate().withChosenFont()).also { menu = it }
 
         private fun rename(): AdapterAppDrawerRenameBinding =
-            rename ?: AdapterAppDrawerRenameBinding.bind(binding.renameStub.inflate()).also { rename = it }
+            rename ?: AdapterAppDrawerRenameBinding.bind(binding.renameStub.inflate().withChosenFont()).also { rename = it }
 
         /**
          * Per-bind work is deliberately minimal: label, gravity, profile dot, two
