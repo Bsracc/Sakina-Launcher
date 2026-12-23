@@ -172,9 +172,11 @@ class MuslimCenterFragment : Fragment() {
     private fun renderSchedule(schedule: PrayerSchedule, badge: String? = null) {
         currentSchedule = schedule
         val nextPrayer = schedule.nextPrayer()
-        binding.nextPrayerName.text = prayerNameLabel(nextPrayer.name)
+        binding.nextPrayerName.text = requireContext().prayerLabel(nextPrayer.name)
         binding.nextPrayer.text = nextPrayer.time
-        binding.nextPrayerCountdown.text = countdownLabel(nextPrayer.time)
+        binding.nextPrayerCountdown.text = schedule.minutesUntil(nextPrayer)
+            ?.let { getString(R.string.next_prayer_in, requireContext().durationLabel(it)) }
+            ?: getString(R.string.next_prayer)
         binding.location.text = listOf(schedule.city, schedule.province, schedule.dayLabel(resources.configuration.locales[0]))
             .filter { it.isNotBlank() }
             .joinToString(" - ")
@@ -197,7 +199,7 @@ class MuslimCenterFragment : Fragment() {
     private fun renderPrayerChips(schedule: PrayerSchedule, activeName: PrayerName) {
         prayerChipViews().forEach { (name, chip) ->
             val prayerTime = schedule.times.firstOrNull { it.name == name }
-            chip.name.text = prayerNameLabel(name)
+            chip.name.text = requireContext().prayerLabel(name)
             chip.time.text = prayerTime?.time ?: "--:--"
             styleChip(chip, active = name == activeName)
         }
@@ -205,7 +207,7 @@ class MuslimCenterFragment : Fragment() {
 
     private fun clearPrayerChips() {
         prayerChipViews().forEach { (name, chip) ->
-            chip.name.text = prayerNameLabel(name)
+            chip.name.text = requireContext().prayerLabel(name)
             chip.time.text = "--:--"
             styleChip(chip, active = false)
             chip.row.alpha = 0.55f
@@ -249,41 +251,6 @@ class MuslimCenterFragment : Fragment() {
             PrayerName.MAGHRIB to PrayerChip(binding.maghribRow, binding.maghribName, binding.maghribTime),
             PrayerName.ISHA to PrayerChip(binding.isyaRow, binding.isyaName, binding.isyaTime),
         )
-    }
-
-    private fun prayerNameLabel(name: PrayerName): String {
-        return getString(
-            when (name) {
-                PrayerName.FAJR -> R.string.prayer_fajr
-                PrayerName.DHUHR -> R.string.prayer_dhuhr
-                PrayerName.ASR -> R.string.prayer_asr
-                PrayerName.MAGHRIB -> R.string.prayer_maghrib
-                PrayerName.ISHA -> R.string.prayer_isha
-            }
-        )
-    }
-
-    /**
-     * Minutes until [time] ("HH:mm"), rendered as a human countdown. Wraps past
-     * midnight so the label stays correct after Isha.
-     */
-    private fun countdownLabel(time: String): String {
-        val parts = time.split(":")
-        val hour = parts.getOrNull(0)?.trim()?.toIntOrNull()
-        val minute = parts.getOrNull(1)?.trim()?.take(2)?.toIntOrNull()
-        if (hour == null || minute == null) return getString(R.string.next_prayer)
-        val now = java.util.Calendar.getInstance()
-        val nowMinutes = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
-        var delta = (hour * 60 + minute) - nowMinutes
-        if (delta < 0) delta += 24 * 60
-        val hours = delta / 60
-        val minutes = delta % 60
-        val duration = if (hours > 0) {
-            getString(R.string.duration_h_m, hours, minutes)
-        } else {
-            getString(R.string.duration_m, minutes)
-        }
-        return getString(R.string.next_prayer_in, duration)
     }
 
     private fun startPrayerTicker() {

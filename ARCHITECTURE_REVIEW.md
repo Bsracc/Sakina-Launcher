@@ -47,8 +47,6 @@ The code does what is described here. The effect has not been observed on a devi
   overwrite notes and todos. A failed export shows the "invalid backup" message.
 - **Daily wallpaper retry.** `WallpaperWorker` saves the URL before `setWallpaper` succeeds,
   so the retry sees no change and reports success.
-- **Countdown time zone.** `MuslimCenterFragment.countdownLabel` uses the device's zone, while
-  `PrayerSchedule.nextPrayer` uses the schedule's.
 
 ### Needs device testing
 These are inferred from the code and platform behaviour. Do not treat them as confirmed bugs.
