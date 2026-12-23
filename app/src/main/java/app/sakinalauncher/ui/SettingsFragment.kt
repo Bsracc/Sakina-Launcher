@@ -182,8 +182,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         initClickListeners()
         initObservers()
         binding.settingsContent.addSystemBarInsetsPadding(applyBottom = false)
-        binding.scrollView.addSystemBarInsetsPadding(applyTop = false)
-        initSectionTabs(openAt = arguments?.getInt(Constants.Key.SETTINGS_TAB)?.takeIf { savedInstanceState == null })
+        binding.scrollView.addSystemBarInsetsPadding(applyTop = false, applySides = false)
+        initSectionTabs(openAt = arguments?.getInt(Constants.Key.SETTINGS_TAB))
+        // Only for the first visit: on the way back from another screen the user keeps their place.
+        arguments?.remove(Constants.Key.SETTINGS_TAB)
 
         FontHelper.applyFont(binding.root, prefs)
 
@@ -232,42 +234,45 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     )
 
     /**
-     * The tabs jump to a section, and follow the list when the user scrolls it. A short last
-     * section cannot reach the top, so after a jump the tapped tab stays selected until the
-     * user touches the list.
+     * The tabs jump to a section, and follow the list when it scrolls. A short last section
+     * cannot reach the top, so the tapped tab stays selected until the next scroll.
      */
     @SuppressLint("ClickableViewAccessibility") // only watches; the ScrollView still handles the touch
     private fun initSectionTabs(openAt: Int?) {
-        var jumped = false
+        var jumpingTo: Int? = null
+        fun jump(section: View) = section.jumpTop().also { jumpingTo = it.takeIf { it != binding.scrollView.scrollY } }
         sectionTabs().forEach { (tab, section) ->
             tab.addPressScale(0.95f)
             tab.setOnClickListener {
                 onClick(tab) // closes an open picker
-                jumped = true
                 selectTab(tab)
-                binding.scrollView.smoothScrollTo(0, section.jumpTop())
+                binding.scrollView.smoothScrollTo(0, jump(section))
             }
         }
         binding.scrollView.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_MOVE) jumped = false
+            if (event.actionMasked == MotionEvent.ACTION_MOVE) jumpingTo = null
             false
         }
-        binding.scrollView.setOnScrollChangeListener { _, _, _, _, _ ->
-            if (!jumped) selectTab(tabInView())
+        binding.scrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            when (jumpingTo) {
+                null -> selectTab(tabInView())
+                scrollY -> jumpingTo = null
+            }
         }
         binding.scrollView.doOnLayout {
             val binding = _binding ?: return@doOnLayout
             val target = sectionTabs().firstOrNull { it.first.id == openAt }
-            if (target != null) {
-                jumped = true
-                binding.scrollView.scrollTo(0, target.second.jumpTop())
-            }
+            if (target != null) binding.scrollView.scrollTo(0, jump(target.second))
             selectTab(target?.first ?: tabInView(), animate = false)
         }
     }
 
     /** Leaves the heading just clear of the list's faded top edge. */
-    private fun View.jumpTop() = (top - binding.scrollView.verticalFadingEdgeLength).coerceAtLeast(0)
+    private fun View.jumpTop(): Int {
+        val list = binding.scrollView
+        val end = binding.scrollLayout.height + list.paddingTop + list.paddingBottom - list.height
+        return (top - list.verticalFadingEdgeLength).coerceIn(0, end.coerceAtLeast(0))
+    }
 
     private fun tabInView(): TextView {
         val list = binding.scrollView
@@ -281,7 +286,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         sectionTabs().forEach { (tab, _) ->
             tab.isSelected = tab == selected
             tab.setBackgroundResource(if (tab == selected) R.drawable.bg_segment_thumb else 0)
-            tab.applyGlassInk(tab == selected, inactiveAlpha = 0.8f, animate = animate)
+            tab.applyGlassInk(tab == selected, animate = animate)
         }
         val strip = binding.sectionTabsScroll
         strip.smoothScrollTo(selected.left - (strip.width - selected.width) / 2, 0)
@@ -412,11 +417,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             }
 
             R.id.dailyWallpaper -> removeWallpaper()
-            R.id.appThemeText -> {
-                binding.appThemeSelectLayout.visibility = View.VISIBLE
-                binding.themeSystem.visibility = View.VISIBLE
-            }
-
             R.id.swipeLeftApp -> showSwipeAppList(isLeft = true)
             R.id.swipeRightApp -> showSwipeAppList(isLeft = false)
             R.id.toggleLock -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -493,7 +493,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
         binding.dailyWallpaper.setOnLongClickListener(this)
         binding.alignment.setOnLongClickListener(this)
-        binding.appThemeText.setOnLongClickListener(this)
         binding.swipeLeftApp.setOnLongClickListener(this)
         binding.swipeRightApp.setOnLongClickListener(this)
         binding.toggleLock.setOnLongClickListener(this)
@@ -567,6 +566,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun applyStatusBar() = if (prefs.showStatusBar) showStatusBar() else hideStatusBar()
 
     private fun toggleClockOrDate(clock: Boolean) {
+        // Their defaults depend on this setting; switching the clock must not change them.
+        prefs.showHijriDate = prefs.showHijriDate
+        prefs.showNextPrayer = prefs.showNextPrayer
         val shown = prefs.dateTimeVisibility
         prefs.dateTimeVisibility = Constants.DateTime.of(
             time = Constants.DateTime.isTimeVisible(shown) != clock,
@@ -1331,7 +1333,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         viewLifecycleOwner.lifecycleScope.launch {
             when (prayerStore.provider) {
                 PrayerProvider.KEMENAG -> prayerRepository.refreshToday()
-                PrayerProvider.GLOBAL -> prayerRepository.selectGlobalLocation(
+                // The stored default is Mecca; never adopt it as if the user had chosen it.
+                PrayerProvider.GLOBAL -> if (!prayerRepository.isPlaceKnown) showPrayerRegionPicker() else prayerRepository.selectGlobalLocation(
                     GlobalPrayerLocation(
                         label = prayerStore.globalLocationLabel,
                         country = prayerStore.globalCountry,

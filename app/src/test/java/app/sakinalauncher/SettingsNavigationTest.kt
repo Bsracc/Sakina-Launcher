@@ -1,6 +1,7 @@
 package app.sakinalauncher
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import org.junit.Assert.assertEquals
@@ -98,6 +99,55 @@ class SettingsNavigationTest : LauncherFlowTest() {
         view(R.id.btnBack).performClick()
         settle()
         assertEquals(R.id.muslimCenterFragment, navController().currentDestination?.id)
+    }
+
+    @Test
+    fun comingBackFromAnotherScreenKeepsThePlace() {
+        prefs.hiddenApps = mutableSetOf("com.mail|$me")
+        navController().navigate(R.id.muslimCenterFragment)
+        settle()
+        view(R.id.prayerCard).performClick()
+        settle()
+        view(R.id.tabHome).performClick()
+        finishScrolling()
+        (view(R.id.hiddenAppsValue).parent as View).performClick()
+        settle()
+
+        navController().popBackStack()
+        settle()
+
+        assertEquals(listOf(R.id.tabHome), selected())
+        assertInView(R.id.sectionHome)
+    }
+
+    /** TalkBack and a keyboard scroll the list without touching it. */
+    @Test
+    fun theSelectionFollowsScrollingAfterATabWasTapped() {
+        open()
+        view(R.id.tabGestures).performClick()
+        finishScrolling()
+        list().scrollTo(0, view(R.id.scrollLayout).height)
+        assertEquals(listOf(R.id.tabGeneral), selected())
+    }
+
+    @Test
+    fun aLongPressOnTheThemeRowLeavesItReadable() {
+        open()
+        val value = view(R.id.appThemeText)
+        (value.parent as View).performLongClick()
+        assertTrue(value.isShown != view(R.id.appThemeSelectLayout).isShown)
+    }
+
+    /** Without a city, Global would quietly mean Mecca. */
+    @Test
+    fun choosingTheGlobalSourceAsksForACity() {
+        open()
+        view(R.id.prayerProvider).performClick()
+        settle()
+        dialog().findViewById<ViewGroup>(R.id.dialogOptions).getChildAt(1).performClick()
+        settle()
+        assertTrue(dialog().isShowing)
+        assertTrue(dialog().findViewById<View>(R.id.cityList).isShown)
     }
 
     @Test

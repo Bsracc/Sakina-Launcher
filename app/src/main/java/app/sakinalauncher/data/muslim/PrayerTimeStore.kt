@@ -18,6 +18,9 @@ interface PrayerScheduleStore {
     var globalTimeZoneId: String
     var globalMethod: Int
 
+    /** False while the global location is still the built-in default (Mecca). */
+    val isGlobalLocationChosen: Boolean get() = true
+
     /**
      * Identity of the location a stored schedule belongs to.
      *
@@ -113,6 +116,9 @@ class PrayerTimeStore(context: Context) : PrayerScheduleStore {
     override var globalMethod: Int
         get() = prefs.getInt(KEY_GLOBAL_METHOD, DEFAULT_GLOBAL_METHOD)
         set(value) = prefs.edit { putInt(KEY_GLOBAL_METHOD, value) }
+
+    override val isGlobalLocationChosen: Boolean
+        get() = prefs.contains(KEY_GLOBAL_LATITUDE)
 
     override fun getCachedSchedule(): PrayerSchedule? {
         val today = todayYmd(currentTimeZoneId())

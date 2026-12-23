@@ -197,9 +197,12 @@ class PrayerTimeRepository(
             PrayerProvider.GLOBAL -> store.globalLatitude != 0.0 || store.globalLongitude != 0.0
         }
 
-    /** False while Kemenag still stands on its Jakarta default, which may not be the user's city. */
+    /** False while the location is a built-in default (Jakarta or Mecca) that nobody chose. */
     val isPlaceKnown: Boolean
-        get() = store.provider == PrayerProvider.GLOBAL || store.cityLabel.isNotBlank() || store.cityId.isNotBlank()
+        get() = when (store.provider) {
+            PrayerProvider.KEMENAG -> store.cityLabel.isNotBlank() || store.cityId.isNotBlank()
+            PrayerProvider.GLOBAL -> store.isGlobalLocationChosen
+        }
 
     /**
      * Schedule for any date, computed on the device. This is the guarantee the user

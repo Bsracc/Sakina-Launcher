@@ -198,6 +198,7 @@ fun Int.dpToPx(): Int {
 fun View.addSystemBarInsetsPadding(
     applyTop: Boolean = true,
     applyBottom: Boolean = true,
+    applySides: Boolean = true,
 ) {
     val initialLeft = paddingLeft
     val initialTop = paddingTop
@@ -206,9 +207,9 @@ fun View.addSystemBarInsetsPadding(
     ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
         v.setPadding(
-            initialLeft + bars.left,
+            initialLeft + if (applySides) bars.left else 0,
             initialTop + if (applyTop) bars.top else 0,
-            initialRight + bars.right,
+            initialRight + if (applySides) bars.right else 0,
             initialBottom + if (applyBottom) bars.bottom else 0,
         )
         // Button navigation draws over whatever scrolls beneath it; a gesture bar does not.
