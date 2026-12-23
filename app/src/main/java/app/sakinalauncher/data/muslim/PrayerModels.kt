@@ -71,10 +71,29 @@ data class PrayerSchedule(
     val timeZoneId: String = "Asia/Jakarta",
     val cacheKey: String = "",
     val dateYmd: String = "",
+    /** Calculated on the phone, as opposed to published by [source] and downloaded. */
+    val isComputed: Boolean = false,
 ) {
     fun nextPrayer(now: Calendar = Calendar.getInstance(TimeZone.getTimeZone(timeZoneId))): PrayerTime {
         val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
         return times.firstOrNull { it.minuteOfDay >= nowMinutes } ?: times.first()
+    }
+
+    /** Minutes until [prayer] next starts, past midnight if need be; null if its time is unreadable. */
+    fun minutesUntil(
+        prayer: PrayerTime,
+        now: Calendar = Calendar.getInstance(TimeZone.getTimeZone(timeZoneId)),
+    ): Int? {
+        if (prayer.minuteOfDay == Int.MAX_VALUE) return null
+        val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        return (prayer.minuteOfDay - nowMinutes).mod(24 * 60)
+    }
+
+    /** The day these times are for, named in [locale] whatever language the source used. */
+    fun dayLabel(locale: Locale): String {
+        val day = runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(dateYmd) }.getOrNull()
+            ?: return dateLabel
+        return SimpleDateFormat("EEEE, dd/MM/yyyy", locale).format(day)
     }
 
     fun updatedLabel(locale: Locale = Locale.getDefault()): String {

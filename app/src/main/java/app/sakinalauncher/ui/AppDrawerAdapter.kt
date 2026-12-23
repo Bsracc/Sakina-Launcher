@@ -13,6 +13,7 @@ import android.widget.Filter
 import android.widget.Filterable
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -24,6 +25,7 @@ import app.sakinalauncher.databinding.AdapterAppDrawerBinding
 import app.sakinalauncher.databinding.AdapterAppDrawerMenuBinding
 import app.sakinalauncher.databinding.AdapterAppDrawerRenameBinding
 import app.sakinalauncher.databinding.AdapterPrivateSpaceHeaderBinding
+import app.sakinalauncher.helper.FontHelper.withChosenFont
 import app.sakinalauncher.helper.getColorFromAttr
 import app.sakinalauncher.helper.hideKeyboard
 import app.sakinalauncher.helper.isEinkDisplay
@@ -42,6 +44,7 @@ class AppDrawerAdapter(
     private val appMindfulListener: ((AppModel) -> Unit)? = null,
     private val privateSpaceToggleListener: () -> Unit = {},
     private val privateSpaceSettingsListener: () -> Unit = {},
+    private val groupLongClickListener: (AppModel.Group) -> Unit = {},
 ) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
 
     companion object {
@@ -59,6 +62,9 @@ class AppDrawerAdapter(
 
                 oldItem is AppModel.PinnedShortcut && newItem is AppModel.PinnedShortcut ->
                     oldItem.shortcutId == newItem.shortcutId && oldItem.user == newItem.user
+
+                oldItem is AppModel.Group && newItem is AppModel.Group ->
+                    oldItem.groupId == newItem.groupId
 
                 oldItem is AppModel.PrivateSpaceHeader && newItem is AppModel.PrivateSpaceHeader -> true
 
@@ -99,14 +105,14 @@ class AppDrawerAdapter(
     var appFilteredList: List<AppModel> = emptyList()
 
     override fun getItemViewType(position: Int): Int {
-        return when (appFilteredList.getOrNull(position)) {
+        return when (getItem(position)) {
             is AppModel.PrivateSpaceHeader -> VIEW_TYPE_PRIVATE_HEADER
             else -> VIEW_TYPE_APP
         }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        return when (viewType) {
+        val holder = when (viewType) {
             VIEW_TYPE_PRIVATE_HEADER -> PrivateSpaceHeaderViewHolder(
                 AdapterPrivateSpaceHeaderBinding.inflate(
                     LayoutInflater.from(parent.context),
@@ -120,15 +126,23 @@ class AppDrawerAdapter(
                     LayoutInflater.from(parent.context),
                     parent,
                     false
-                )
+                ).apply {
+                    // The fixed row height just fits a title and subtitle at normal text size.
+                    val fontScale = parent.resources.configuration.fontScale
+                    if (fontScale > 1f) {
+                        root.layoutParams.height = (root.layoutParams.height * fontScale).toInt()
+                    }
+                }
             )
         }
+        holder.itemView.withChosenFont()
+        return holder
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         try {
-            if (appFilteredList.isEmpty() || position == RecyclerView.NO_POSITION) return
-            val appModel = appFilteredList[holder.bindingAdapterPosition]
+            // Not from appFilteredList: that is already the next list while its diff runs.
+            val appModel = getItem(position)
             when (holder) {
                 is PrivateSpaceHeaderViewHolder -> {
                     holder.bind(
@@ -149,7 +163,8 @@ class AppDrawerAdapter(
                     appInfoListener,
                     appHideListener,
                     appRenameListener,
-                    appMindfulListener
+                    appMindfulListener,
+                    groupLongClickListener,
                 )
             }
         } catch (e: Exception) {
@@ -199,9 +214,10 @@ class AppDrawerAdapter(
                 && autoLaunch
                 && isBangSearch.not()
                 && flag == Constants.FLAG_LAUNCH_APP
-                && appFilteredList.isNotEmpty()
-                && appFilteredList[0] !is AppModel.PrivateSpaceHeader
-            ) appClickListener(appFilteredList[0])
+                && getItem(0) !is AppModel.PrivateSpaceHeader
+                // A group opens over the drawer, so it would reopen on every keystroke.
+                && getItem(0) !is AppModel.Group
+            ) appClickListener(getItem(0))
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -243,7 +259,7 @@ class AppDrawerAdapter(
         this.appFilteredList = next
         // Count labels once per list build (O(n)); binds only look up the map.
         labelCounts = next.asSequence()
-            .filterNot { it is AppModel.PrivateSpaceHeader || it.appLabel.isBlank() }
+            .filterNot { it is AppModel.PrivateSpaceHeader || it is AppModel.Group || it.appLabel.isBlank() }
             .groupingBy { it.appLabel }
             .eachCount()
         submitList(next)
@@ -262,7 +278,7 @@ class AppDrawerAdapter(
         // Keep the duplicate map in step: hiding one of two same-labelled apps must
         // drop the sublabel on the survivor, not wait for the reload to rebuild it.
         labelCounts = appsList.asSequence()
-            .filterNot { it is AppModel.PrivateSpaceHeader || it.appLabel.isBlank() }
+            .filterNot { it is AppModel.PrivateSpaceHeader || it is AppModel.Group || it.appLabel.isBlank() }
             .groupingBy { it.appLabel }
             .eachCount()
         submitList(appFilteredList)
@@ -291,6 +307,10 @@ class AppDrawerAdapter(
 
     class ViewHolder(private val binding: AdapterAppDrawerBinding) :
         RecyclerView.ViewHolder(binding.root) {
+        private companion object {
+            const val GROUP_ROW_SCALE = 1.25f
+        }
+
         /** Null until this row is long-pressed; see [bind]. */
         private var menu: AdapterAppDrawerMenuBinding? = null
 
@@ -298,12 +318,13 @@ class AppDrawerAdapter(
         private var rename: AdapterAppDrawerRenameBinding? = null
         private var renameWatcher: TextWatcher? = null
         private var originalAppName = ""
+        private val rowHeight = binding.root.layoutParams.height
 
         private fun menu(): AdapterAppDrawerMenuBinding =
-            menu ?: AdapterAppDrawerMenuBinding.bind(binding.appHideStub.inflate()).also { menu = it }
+            menu ?: AdapterAppDrawerMenuBinding.bind(binding.appHideStub.inflate().withChosenFont()).also { menu = it }
 
         private fun rename(): AdapterAppDrawerRenameBinding =
-            rename ?: AdapterAppDrawerRenameBinding.bind(binding.renameStub.inflate()).also { rename = it }
+            rename ?: AdapterAppDrawerRenameBinding.bind(binding.renameStub.inflate().withChosenFont()).also { rename = it }
 
         /**
          * Per-bind work is deliberately minimal: label, gravity, profile dot, two
@@ -324,6 +345,7 @@ class AppDrawerAdapter(
             appHideListener: (AppModel) -> Unit,
             appRenameListener: (AppModel, String) -> Unit,
             appMindfulListener: ((AppModel) -> Unit)? = null,
+            groupLongClickListener: (AppModel.Group) -> Unit = {},
         ) = with(binding) {
             menu?.root?.visibility = View.GONE
             rename?.root?.visibility = View.GONE
@@ -344,7 +366,12 @@ class AppDrawerAdapter(
             // The list is sorted by label, so same-labelled rows are adjacent and a
             // stable sublabel keeps the row height identical.
             val isDuplicate = labelCounts[appModel.appLabel]?.let { it > 1 } == true
-            val sublabel = if (isDuplicate) {
+            val sublabel = if (appModel is AppModel.Group) {
+                // The count is also what tells a group row apart from an app row.
+                root.resources.getQuantityString(
+                    R.plurals.app_group_app_count, appModel.appCount, appModel.appCount
+                )
+            } else if (isDuplicate) {
                 when (appModel) {
                     is AppModel.PinnedShortcut -> appModel.shortcutId
                     is AppModel.App -> appModel.appPackage
@@ -353,11 +380,14 @@ class AppDrawerAdapter(
             } else {
                 ""
             }
+            // Every group has a subtitle, so its row needs more air than an app's.
+            val height = if (appModel is AppModel.Group) (rowHeight * GROUP_ROW_SCALE).toInt() else rowHeight
+            if (root.layoutParams.height != height) root.updateLayoutParams { this.height = height }
             appTitleSub.isVisible = sublabel.isNotEmpty()
             if (sublabel.isNotEmpty()) {
                 appTitleSub.text = sublabel
                 appTitleSub.gravity = appLabelGravity
-                appTitleSub.setTextColor(root.context.getColorFromAttr(R.attr.primaryColorTrans50))
+                appTitleSub.setTextColor(root.context.getColorFromAttr(R.attr.primaryColorTrans80))
                 if (root.context.isEinkDisplay()) {
                     appTitleSub.setTextColor(
                         ContextCompat.getColor(root.context, R.color.eink_text)
@@ -378,6 +408,12 @@ class AppDrawerAdapter(
             mindfulCheckBg.isVisible = inMindfulPicker
             mindfulCheckBg.isSelected = isMindfulApp
             mindfulCheckGlyph.isVisible = isMindfulApp
+            // Only the picker puts a filled circle behind the check.
+            mindfulCheckGlyph.setColorFilter(
+                root.context.getColorFromAttr(
+                    if (inMindfulPicker) R.attr.primaryInverseColor else R.attr.primaryColor
+                )
+            )
             mindfulCheck.contentDescription = when {
                 isMindfulApp -> root.context.getString(R.string.mindful_badge_desc)
                 inMindfulPicker -> root.context.getString(R.string.mindful_not_selected_desc)
@@ -403,7 +439,9 @@ class AppDrawerAdapter(
             }
 
             appTitle.setOnLongClickListener {
-                if (appModel.appPackage.isNotEmpty()) {
+                if (appModel is AppModel.Group) {
+                    groupLongClickListener(appModel)
+                } else if (appModel.appPackage.isNotEmpty()) {
                     val chrome = menu()
                     wireHideChrome(
                         chrome,

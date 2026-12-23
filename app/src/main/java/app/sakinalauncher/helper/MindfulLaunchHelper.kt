@@ -52,8 +52,8 @@ object MindfulLaunchHelper {
 
     /**
      * Shows the countdown dialog and invokes [onLaunch] when it completes,
-     * or [onCancel] when the user aborts. Returns the running [Job]; cancel it
-     * to abort early (e.g. the host is destroyed).
+     * or [onCancel] when the user aborts. Returns the dialog; dismissing it also
+     * stops the countdown (e.g. when the host goes to the background).
      *
      * @param appLabel label shown in the dialog.
      */
@@ -63,7 +63,7 @@ object MindfulLaunchHelper {
         appLabel: String,
         onLaunch: () -> Unit,
         onCancel: () -> Unit = {},
-    ): Job {
+    ): Dialog {
         val seconds = prefs.mindfulDelaySeconds.coerceIn(3, 5)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_mindful_launch, null)
@@ -104,13 +104,8 @@ object MindfulLaunchHelper {
         }
         dialog.setOnDismissListener {
             countdownJob.cancel()
-            dialog.window?.let { GlassBlur.clearWindow(it) }
-        }
-        dialog.setOnShowListener {
-            // Blur must be applied once the window exists (post-show).
-            dialog.window?.let { GlassBlur.applyToWindow(it, GlassBlur.RADIUS_PANEL_DP) }
         }
         dialog.show()
-        return countdownJob
+        return dialog
     }
 }

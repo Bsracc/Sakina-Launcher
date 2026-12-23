@@ -98,6 +98,15 @@ class ConfigBackup(context: Context) {
             "POMODORO_TIMER_REMAINING_MILLIS",
             "HIDDEN_APPS_UPDATED",
         )
+
+        /**
+         * Every key that [Prefs] reads with getFloat. JSON writes 1.0 as 1, so a key missing
+         * here comes back as an Int and the next read throws ClassCastException.
+         */
+        val FLOAT_KEYS: Set<String> = setOf(
+            "TEXT_SIZE_SCALE",
+            "PRODUCTIVE_DIALOG_WIDTH_SCALE",
+        )
     }
 }
 
@@ -112,11 +121,13 @@ data class ConfigBackupPayload(
 /**
  * Pure JSON codec for [ConfigBackup]. No Android dependencies so it runs under JUnit.
  *
- * Type round-trip contract (mirrors SharedPreferences' five types):
+ * Type round-trip contract (mirrors SharedPreferences' six types):
  * - String  -> JSON string  -> String
  * - Int     -> JSON number  -> Int
- * - Long    -> JSON number  -> Long
- * - Float   -> JSON number (stored as double, like org.json does) -> Double -> Float
+ * - Long    -> JSON number  -> Int if it fits in 32 bits, otherwise Long
+ * - Float   -> JSON number  -> Double -> Float, only for keys in
+ *   [ConfigBackup.FLOAT_KEYS]. org.json writes a whole number such as 1.0 as `1`,
+ *   so the JSON number alone cannot tell a Float from an Int.
  * - Boolean -> JSON boolean -> Boolean
  * - Set     -> JSON array of strings -> Set
  */
@@ -165,6 +176,11 @@ object ConfigBackupCodec {
             val entries = LinkedHashMap<String, Any>()
             for (key in prefsJson.keys()) {
                 val value = prefsJson.get(key)
+                // Also repairs files already exported with a float written as `1`.
+                if (key in ConfigBackup.FLOAT_KEYS && value is Number) {
+                    entries[key] = value.toDouble()
+                    continue
+                }
                 when (value) {
                     is JSONArray -> entries[key] = (0 until value.length()).map { value.getString(it) }.toSet()
                     // org.json (JVM artifact) returns BigDecimal for decimals; Android

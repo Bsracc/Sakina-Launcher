@@ -11,9 +11,11 @@ Guidance for coding agents working in this repository.
 | **App name** | Sakinah Launcher |
 | **Package** | `app.sakinalauncher` |
 | **Min SDK** | 24 (Android 7.0) |
-| **Target SDK** | 35 (Android 15) |
-| **Language** | Kotlin |
-| **Build** | Gradle, Java 17+ (JDK 21 OK) |
+| **Target / compile SDK** | 36 (Android 16) |
+| **Language** | Kotlin 2.1.20 |
+| **Build** | Gradle 8.11.1, AGP 8.9.1, JDK 17 or 21 (JDK 25 is rejected) |
+
+`app/build.gradle` and `gradle/libs.versions.toml` are authoritative for versions.
 
 ## Build Commands
 
@@ -26,8 +28,10 @@ From the **repo root** (`sakina-launcher` / `Sakina-Launcher`), not an `Olaunche
 .\gradlew.bat installDebug
 .\gradlew.bat clean
 .\gradlew.bat check
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat lint
 
-# Unix
+# Unix: same tasks
 ./gradlew assembleDebug
 ```
 
@@ -36,9 +40,22 @@ Requires `JAVA_HOME` and Android SDK (`local.properties` → `sdk.dir`, or `ANDR
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`  
 Debug `applicationId` suffix: `.debug` (side-by-side with release).
 
+Release builds are minified with R8 and signed with the debug key unless the Gradle properties `releaseStoreFile`, `releaseStorePassword`, `releaseKeyAlias` and `releaseKeyPassword` are all set.
+
+## CI and releases
+
+| Workflow | Trigger | Does |
+|--|--|--|
+| `build-apk.yml` | Manual only | Unit tests, debug APK artifact |
+| `release-apk.yml` | **Every push to `master`**, or manual | Unit tests, release APK, public GitHub Release tagged `<versionName>-build.<run number>` |
+
+- Nothing runs on pull requests, and pushing a tag does not trigger a release.
+- `versionName` already contains the `v` prefix.
+- Files ending in `.yml.disabled` are inactive history.
+
 ## Project Structure
 
-Single Activity (`MainActivity`) + Navigation Component fragments:
+Single main Activity (`MainActivity`) + Navigation Component fragments:
 
 - `HomeFragment` — home screen, favourites, swipe gestures  
 - `AppDrawerFragment` — full app list + search  
@@ -46,21 +63,40 @@ Single Activity (`MainActivity`) + Navigation Component fragments:
 - `NotePanelFragment` — **Productive** (Notes / Todo / Timer / Widgets)  
 - `MuslimCenterFragment` / `DhikrPagerFragment` — Islamic features  
 
-**Data:** `data/Prefs.kt`, `data/Constants.kt`, `data/NotePanel*`, `data/ProductiveWidgetStore.kt`, `data/muslim/`  
+Outside the graph: `PinItemActivity` (pin shortcut/widget requests) and `FakeHomeActivity`.
+
+**Data:** `data/Prefs.kt`, `data/Constants.kt`, `data/NotePanel*`, `data/ProductiveWidgetStore.kt`, `data/ConfigBackup.kt`, `data/muslim/`  
+**Timer:** `data/TimerSession.kt` (state), `timer/TimerService.kt` (foreground service)  
 **ViewModel:** `MainViewModel.kt`  
-**Helpers:** `helper/` (launcher utils, AppDialog, widget host, accessibility, etc.)
+**Helpers:** `helper/` (launcher utils, AppDialog, widget host, accessibility, workers, etc.)  
+**Tests:** `app/src/test/` only (JUnit + Robolectric); there are no instrumentation tests
+
+## External integrations
+
+| Service | Used for | Where |
+|--|--|--|
+| `api.myquran.com/v3` | Indonesian cities and prayer times (Kemenag) | `data/muslim/PrayerApi.kt` |
+| `api.aladhan.com/v1` | Global prayer times | `data/muslim/PrayerApi.kt` |
+| Upstream author's GitHub gist, Unsplash fallback | Daily wallpaper URLs | `data/Constants.kt`, `helper/Utils.kt` |
+
+Location uses the framework `LocationManager` and `Geocoder`; there is no Play Services dependency.
 
 ## Key features (short)
 
 - HOME intent launcher; `FakeHomeActivity` for default-launcher chooser  
-- Swipe targets: app, Productive, Muslim Center, OFF  
-- Productive: panel size + dialog width in Settings; module toggles; AppWidget host tab  
-- Hidden apps, usage stats, daily wallpaper, private space (API 35+)  
-- ViewBinding; ProGuard on release  
+- 0–10 favourite apps on Home  
+- Left/right swipe targets: app, Productive, Todo, Timer, Muslim Center, OFF  
+- Productive: dialog width and module toggles in Settings; AppWidget host tab. A panel-size setting is shown but currently has no effect  
+- Hidden apps, app rename, private space (API 35+)  
+- Screen time and daily goal, mindful launch (countdown before chosen apps)  
+- Daily wallpaper, config export/import  
+- ViewBinding; R8 on release  
+
+Known problems with these features are listed in `ARCHITECTURE_REVIEW.md`.
 
 ## Naming note
 
-Older docs or tests may still mention “Olauncher” or package `app.olauncher` in unit-test folders. **Production code is `app.sakinalauncher`.** Prefer Sakinah naming in new code and docs.
+Production and test code both use package `app.sakinalauncher`. “Olauncher” remains only in attribution, a code comment and historical docs. The app name is **Sakinah**; the repo, package and some identifiers use the older spelling `Sakina`. Use Sakinah in new user-facing text and docs, and don't rename existing identifiers.
 
 ## Agent skills
 
@@ -70,11 +106,11 @@ Issues live in GitHub Issues on `Bsraccc1/Sakina-Launcher`, via the `gh` CLI. Se
 
 ### Domain docs
 
-Single-context: one `CONTEXT.md` glossary plus `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: one `CONTEXT.md` glossary plus `docs/adr/` at the repo root (not created yet; no ADRs exist). See `docs/agents/domain.md`.
 
-### Local build note
+### Local build note (Linux machine only)
 
-`gradlew` is not executable in this checkout and the system JDK is 25, which AGP 8.9.1 rejects. Run tests as:
+This applies to one maintainer's Linux checkout, where `gradlew` is not executable and the system JDK is 25, which AGP 8.9.1 rejects. Elsewhere, point `JAVA_HOME` at any JDK 17 or 21. On that machine, run tests as:
 
 ```bash
 JAVA_HOME=/home/bsracc/jdks/jdk-21.0.12.1+1 sh gradlew testDebugUnitTest

@@ -18,6 +18,9 @@ interface PrayerScheduleStore {
     var globalTimeZoneId: String
     var globalMethod: Int
 
+    /** False while the global location is still the built-in default (Mecca). */
+    val isGlobalLocationChosen: Boolean get() = true
+
     /**
      * Identity of the location a stored schedule belongs to.
      *
@@ -91,11 +94,9 @@ class PrayerTimeStore(context: Context) : PrayerScheduleStore {
         }
 
     override var globalCountry: String
+        // Blank is a real value: a place the phone could not name has no known country.
         get() = prefs.getString(KEY_GLOBAL_COUNTRY, DEFAULT_GLOBAL_COUNTRY).orEmpty()
-            .ifBlank { DEFAULT_GLOBAL_COUNTRY }
-        set(value) = prefs.edit {
-            putString(KEY_GLOBAL_COUNTRY, value.trim().ifBlank { DEFAULT_GLOBAL_COUNTRY })
-        }
+        set(value) = prefs.edit { putString(KEY_GLOBAL_COUNTRY, value.trim()) }
 
     override var globalLatitude: Double
         get() = Double.fromBits(prefs.getLong(KEY_GLOBAL_LATITUDE, DEFAULT_GLOBAL_LATITUDE.toBits()))
@@ -115,6 +116,9 @@ class PrayerTimeStore(context: Context) : PrayerScheduleStore {
     override var globalMethod: Int
         get() = prefs.getInt(KEY_GLOBAL_METHOD, DEFAULT_GLOBAL_METHOD)
         set(value) = prefs.edit { putInt(KEY_GLOBAL_METHOD, value) }
+
+    override val isGlobalLocationChosen: Boolean
+        get() = prefs.contains(KEY_GLOBAL_LATITUDE)
 
     override fun getCachedSchedule(): PrayerSchedule? {
         val today = todayYmd(currentTimeZoneId())
@@ -248,6 +252,7 @@ class PrayerTimeStore(context: Context) : PrayerScheduleStore {
             .put("timeZoneId", schedule.timeZoneId)
             .put("cacheKey", schedule.cacheKey)
             .put("dateYmd", schedule.dateYmd)
+            .put("isComputed", schedule.isComputed)
             .put(
                 "times",
                 JSONArray().apply {
@@ -283,6 +288,11 @@ class PrayerTimeStore(context: Context) : PrayerScheduleStore {
                 timeZoneId = json.optString("timeZoneId", DEFAULT_GLOBAL_TIME_ZONE_ID),
                 cacheKey = json.optString("cacheKey", ""),
                 dateYmd = json.optString("dateYmd", ""),
+                // Schedules saved by older versions lack the flag; their source tells.
+                isComputed = json.optBoolean(
+                    "isComputed",
+                    PrayerTimeCalculator.Method.entries.any { it.label == json.optString("source") },
+                ),
                 times = times,
             )
         }.getOrNull()

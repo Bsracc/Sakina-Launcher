@@ -3,8 +3,8 @@
   Muslim Center — reworked layout for readability.
 
   Hierarchy:
-   1. Header row (back + centred title).
-   2. Prayer card: eyebrow → hero (next prayer name + big time + countdown)
+   1. Header row (back + title).
+   2. Prayer card: hero (next prayer name + big time + countdown)
       → five-prayer list (name left, time right; active row = filled pill).
    3. Section header "Dzikir" separating the two concerns.
    4. Three dhikr cards (big count, caption, label) in one symmetric row.
@@ -29,10 +29,10 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingTop="32dp"
+        android:paddingTop="@dimen/screen_header_top"
         android:paddingBottom="28dp">
 
-        <!-- Header: back on left, optically centred title (right spacer mirrors button) -->
+        <!-- Header, as on every screen behind Home -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -42,30 +42,12 @@
 
             <ImageView
                 android:id="@+id/btnBack"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:contentDescription="@string/nav_back"
-                android:focusable="true"
-                android:padding="12dp"
-                android:src="@drawable/ic_chevron_left" />
+                style="@style/ScreenBack" />
 
             <TextView
                 android:id="@+id/title"
-                style="@style/TextLarge"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:letterSpacing="0.02"
-                android:maxLines="1"
-                android:text="@string/muslim_center"
-                android:textSize="24sp" />
-
-            <View
-                android:layout_width="48dp"
-                android:layout_height="48dp" />
+                style="@style/ScreenTitle"
+                android:text="@string/muslim_center" />
 
         </LinearLayout>
 
@@ -82,23 +64,11 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <TextView
-                style="@style/TextSmallLight"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:alpha="0.8"
-                android:gravity="center"
-                android:letterSpacing="0.18"
-                android:text="@string/prayer_times"
-                android:textAllCaps="true"
-                android:textSize="10sp" />
-
             <!-- Hero: next prayer, big time, countdown -->
             <LinearLayout
                 android:id="@+id/nextPrayerHero"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:orientation="vertical">
 
@@ -133,13 +103,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:alpha="0.8"
                     android:gravity="center"
-                    android:letterSpacing="0.14"
                     android:maxLines="1"
                     android:text="@string/next_prayer"
-                    android:textAllCaps="true"
-                    android:textSize="10sp" />
+                    android:textColor="?attr/primaryColor"
+                    android:textSize="14sp" />
 
             </LinearLayout>
 
@@ -157,7 +125,6 @@
                     android:id="@+id/subuhRow"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_prayer_row"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp">
@@ -189,7 +156,6 @@
                     android:id="@+id/dzuhurRow"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_prayer_row"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp">
@@ -221,7 +187,6 @@
                     android:id="@+id/asharRow"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_prayer_row"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp">
@@ -253,7 +218,6 @@
                     android:id="@+id/maghribRow"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_prayer_row"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp">
@@ -285,7 +249,6 @@
                     android:id="@+id/isyaRow"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_prayer_row"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp">
@@ -326,11 +289,12 @@
                 style="@style/TextSmallLight"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:alpha="0.78"
+                android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:maxLines="2"
+                android:minHeight="48dp"
                 android:text="@string/set_location_placeholder"
+                android:textColor="?attr/primaryColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -338,10 +302,10 @@
                 style="@style/TextSmallLight"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:alpha="0.75"
+                android:layout_marginTop="4dp"
                 android:gravity="center"
                 android:maxLines="2"
+                android:textColor="?attr/primaryColor"
                 android:textSize="12sp"
                 tools:text="Calculated offline - MWL" />
 
@@ -349,16 +313,12 @@
 
         <!-- ============================ DZIKIR SECTION ============================ -->
         <TextView
-            style="@style/TextSmallLight"
+            style="@style/TextSectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
             android:layout_marginBottom="10dp"
-            android:alpha="0.85"
-            android:letterSpacing="0.18"
-            android:text="@string/dzikir_section_title"
-            android:textAllCaps="true"
-            android:textSize="11sp" />
+            android:text="@string/dzikir_section_title" />
 
         <LinearLayout
             android:id="@+id/dhikrRow"
@@ -370,8 +330,8 @@
             <LinearLayout
                 android:id="@+id/morningDhikrCard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -399,12 +359,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:alpha="0.6"
                     android:gravity="center"
-                    android:letterSpacing="0.14"
                     android:text="@string/dhikr_readings_short"
-                    android:textAllCaps="true"
-                    android:textSize="9sp" />
+                    android:textColor="?attr/primaryColor"
+                    android:textSize="12sp" />
 
                 <TextView
                     style="@style/TextMedium"
@@ -421,8 +379,8 @@
             <LinearLayout
                 android:id="@+id/eveningDhikrCard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -450,12 +408,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:alpha="0.6"
                     android:gravity="center"
-                    android:letterSpacing="0.14"
                     android:text="@string/dhikr_readings_short"
-                    android:textAllCaps="true"
-                    android:textSize="9sp" />
+                    android:textColor="?attr/primaryColor"
+                    android:textSize="12sp" />
 
                 <TextView
                     style="@style/TextMedium"
@@ -472,8 +428,8 @@
             <LinearLayout
                 android:id="@+id/afterPrayerDhikrCard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -501,12 +457,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:alpha="0.6"
                     android:gravity="center"
-                    android:letterSpacing="0.14"
                     android:text="@string/dhikr_readings_short"
-                    android:textAllCaps="true"
-                    android:textSize="9sp" />
+                    android:textColor="?attr/primaryColor"
+                    android:textSize="12sp" />
 
                 <TextView
                     style="@style/TextMedium"
@@ -528,10 +482,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:alpha="0.8"
             android:gravity="center"
+            android:minHeight="48dp"
             android:padding="10dp"
             android:text="@string/dzikir_source"
+            android:textColor="?attr/primaryColor"
             android:textSize="12sp" />
 
     </LinearLayout>

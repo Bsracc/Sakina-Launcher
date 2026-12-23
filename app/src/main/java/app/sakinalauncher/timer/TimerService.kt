@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.CountDownTimer
 import android.os.Handler
 import android.os.IBinder
@@ -18,7 +19,10 @@ import android.view.LayoutInflater
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import app.sakinalauncher.R
+import app.sakinalauncher.helper.FontHelper.withChosenFont
+import app.sakinalauncher.helper.GlassBlur
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.MainActivity
 
@@ -40,14 +44,22 @@ class TimerService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "timer_countdown"
+        /**
+         * Separate from the countdown: Android lets only a high-importance channel appear on
+         * screen by itself, and the running countdown must stay quiet.
+         */
+        private const val DONE_CHANNEL_ID = "timer_done"
         private const val NOTIFICATION_ID = 1001
+        private const val DONE_NOTIFICATION_ID = 1002
         private const val ACTION_START = "app.sakinalauncher.timer.START"
         private const val OVERLAY_GRACE_MS = 1200L
         const val EXTRA_SHOW_TIMER_DONE = "app.sakinalauncher.timer.SHOW_TIMER_DONE"
 
         /** Starts (or restarts) the foreground countdown service. */
         fun start(context: Context) {
-            context.startForegroundService(Intent(context, TimerService::class.java).setAction(ACTION_START))
+            ContextCompat.startForegroundService(
+                context, Intent(context, TimerService::class.java).setAction(ACTION_START)
+            )
         }
 
         /** Stops the service and removes its notification / overlay. Safe to call anytime. */
@@ -71,7 +83,7 @@ class TimerService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
-        createChannel()
+        createChannels()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -87,6 +99,7 @@ class TimerService : Service() {
             return
         }
         val remaining = (endElapsed - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+        cancelDoneNotification()
         goForeground(remaining)
 
         countdown?.cancel()
@@ -102,9 +115,13 @@ class TimerService : Service() {
     }
 
     private fun goForeground(remainingMillis: Long) {
-        val notification = buildNotification(remainingMillis)
-        if (remainingMillis > 0L) {
-            startForeground(NOTIFICATION_ID, notification)
+        if (remainingMillis <= 0L) return
+        try {
+            startForeground(NOTIFICATION_ID, buildNotification(remainingMillis))
+        } catch (_: IllegalStateException) {
+            // Android 12+ can refuse this while another app is on screen. The countdown
+            // still runs; it only loses its protection from being stopped for memory.
+            updateNotification(remainingMillis)
         }
     }
 
@@ -131,7 +148,8 @@ class TimerService : Service() {
             .build()
     }
 
-    private fun createChannel() {
+    private fun createChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             CHANNEL_ID,
@@ -140,6 +158,17 @@ class TimerService : Service() {
         )
         channel.setShowBadge(false)
         nm.createNotificationChannel(channel)
+        nm.createNotificationChannel(
+            NotificationChannel(
+                DONE_CHANNEL_ID,
+                getString(R.string.timer_done_title),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                // Sakinah has no sound effects; a vibration is enough to be noticed.
+                setSound(null, null)
+                enableVibration(true)
+            }
+        )
     }
 
     private fun onCountdownFinished() {
@@ -169,7 +198,7 @@ class TimerService : Service() {
             // No overlay permission: bring the launcher to front and let its own
             // dialog handle "time's up" — guaranteed to work without any permission,
             // and it also nudges the user toward granting overlay in Settings.
-            showFallbackActivity()
+            notifyDone(alert = true)
             return
         }
         // CRITICAL: a Service context has no Activity theme, and this layout uses
@@ -177,7 +206,7 @@ class TimerService : Service() {
         // bare service context throws Resources.NotFoundException -> crash when
         // the timer finishes while another app is open. Wrap with the app theme.
         val themed = ContextThemeWrapper(this, R.style.AppTheme)
-        val view = LayoutInflater.from(themed).inflate(R.layout.dialog_timer_done, null)
+        val view = LayoutInflater.from(themed).inflate(R.layout.dialog_timer_done, null).withChosenFont()
         view.findViewById<TextView>(R.id.dialogTitle).setText(R.string.timer_overlay_title)
         view.findViewById<TextView>(R.id.dialogMessage).setText(R.string.timer_overlay_message)
         val positive = view.findViewById<TextView>(R.id.dialogPositive)
@@ -185,12 +214,19 @@ class TimerService : Service() {
         positive.setText(R.string.timer_overlay_add)
         negative.setText(R.string.timer_overlay_close)
 
-        // Full-screen modal: the scrim (layout background) owns the screen and
+        view.setBackgroundResource(R.drawable.bg_glass_scrim)
+
+        // Full-screen modal: the scrim (background) owns the screen and
         // blocks touches outside the card until the user picks Add time / Close.
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            } else {
+                @Suppress("DEPRECATION")
+                WindowManager.LayoutParams.TYPE_PHONE
+            },
             // NOT_FOCUSABLE so it never steals keyboard focus; touches anywhere
             // are consumed by the modal (no NOT_TOUCH_MODAL = fully blocking).
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
@@ -198,14 +234,15 @@ class TimerService : Service() {
         ).apply {
             gravity = Gravity.CENTER
         }
+        GlassBlur.frostPopup(lp, view.findViewById(R.id.dialogCard))
 
         negative.setOnClickListener {
             dismissOverlay()
+            cancelDoneNotification()
             // Close: everything already zeroed; stop the service entirely.
             stopSelf()
         }
         positive.setOnClickListener {
-            dismissOverlay()
             // Add time: restart with default focus duration.
             val mins = prefs.pomodoroFocusMinutes
             val secs = prefs.pomodoroFocusSeconds
@@ -213,7 +250,10 @@ class TimerService : Service() {
             prefs.pomodoroTimerTotalMillis = total
             prefs.pomodoroTimerRemainingMillis = total
             prefs.pomodoroTimerEndElapsedRealtime = SystemClock.elapsedRealtime() + total
+            // Android 15 allows this from the background only while the overlay is showing.
             startCountdown()
+            dismissOverlay()
+            cancelDoneNotification()
         }
 
         try {
@@ -221,19 +261,20 @@ class TimerService : Service() {
             wm.addView(view, lp)
             overlayView = view
             overlayParams = lp
+            // Some screens hide popups, and Android stops this service, popup included,
+            // about a minute after it leaves the foreground. This stays behind.
+            notifyDone(alert = false)
         } catch (e: Exception) {
             // Overlay rejected for any reason — launcher fallback.
-            showFallbackActivity()
+            notifyDone(alert = true)
         }
     }
 
     /**
-     * Timer finished with no overlay permission: surface a full-screen/heads-up
-     * notification (with the launcher's dialog as the tap target). Works on every
-     * Android version with zero extra permissions; the Settings row explains how
-     * to enable the true overlay popup.
+     * "Time's up" as a notification that opens the launcher's dialog. With [alert] it
+     * appears on screen by itself, for when there is no popup; without, it waits in the shade.
      */
-    private fun showFallbackActivity() {
+    private fun notifyDone(alert: Boolean) {
         // Background activity starts are restricted on Android 10+ for apps
         // without overlay permission, so a notification with a full-screen intent
         // is the reliable way to surface "time's up" over other apps. The
@@ -249,7 +290,7 @@ class TimerService : Service() {
             },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(this, DONE_CHANNEL_ID)
             .setContentTitle(getString(R.string.timer_overlay_title))
             .setContentText(getString(R.string.timer_overlay_message))
             .setSmallIcon(R.drawable.ic_play)
@@ -257,12 +298,17 @@ class TimerService : Service() {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setFullScreenIntent(contentIntent, true)
+            .setSilent(!alert)
+            .apply { if (alert) setFullScreenIntent(contentIntent, true) }
             .build()
         try {
-            nm.notify(NOTIFICATION_ID + 1, notification)
+            nm.notify(DONE_NOTIFICATION_ID, notification)
         } catch (_: Exception) {
         }
+    }
+
+    private fun cancelDoneNotification() {
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(DONE_NOTIFICATION_ID)
     }
 
     private fun dismissOverlay() {

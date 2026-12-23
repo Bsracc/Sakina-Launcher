@@ -19,6 +19,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,7 +34,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import app.sakinalauncher.MainActivity
 import app.sakinalauncher.MainViewModel
 import app.sakinalauncher.R
 import app.sakinalauncher.data.Constants
@@ -47,8 +47,9 @@ import app.sakinalauncher.data.TimerKeys
 import app.sakinalauncher.data.TimerSession
 import app.sakinalauncher.data.TodoItem
 import app.sakinalauncher.databinding.FragmentNotePanelBinding
-import app.sakinalauncher.helper.AppDialog
+import app.sakinalauncher.helper.FontHelper
 import app.sakinalauncher.helper.ProductiveWidgetHostHelper
+import app.sakinalauncher.helper.addPressScale
 import app.sakinalauncher.helper.applyGlassInk
 import app.sakinalauncher.helper.hideKeyboard
 import app.sakinalauncher.helper.launchSwipeApp
@@ -83,23 +84,22 @@ class NotePanelFragment : Fragment() {
     // Android 13+ requires explicit POST_NOTIFICATIONS to show the foreground
     // countdown notification. Request it the first time the user starts a timer
     // (denial is fine — the timer still runs, just without the notification).
-    private val notificationPermissionLauncher = registerForActivityResult(
+    private val notificationPermissionLauncher = registerForResultKeepingScreen(
         ActivityResultContracts.RequestPermission(),
     ) { /* granted or not — the timer service runs either way */ }
 
-    private val pickWidgetLauncher = registerForActivityResult(
+    private val pickWidgetLauncher = registerForResultKeepingScreen(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        clearSuppressHome()
         ensureWidgetHost()
-        val host = widgetHost ?: return@registerForActivityResult
+        val host = widgetHost ?: return@registerForResultKeepingScreen
         val id = result.data?.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             pendingWidgetId,
         ) ?: pendingWidgetId
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         pendingWidgetId = id
         // Prefer provider from the pick result when info is not ready yet (OEM race).
@@ -110,33 +110,35 @@ class NotePanelFragment : Fragment() {
         if (result.resultCode != Activity.RESULT_OK && info == null && providerFromIntent == null) {
             host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         if (info != null) {
             finishWidgetSetup(id, info.provider)
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         val provider = providerFromIntent
         if (provider == null) {
             host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             requireContext().showToast(getString(R.string.widget_add_failed))
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         if (host.tryBind(id, provider)) {
             finishWidgetSetup(id, provider)
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
-        setSuppressHome()
-        bindWidgetLauncher.launch(host.createBindIntent(id, provider))
+        if (!bindWidgetLauncher.launch(host.createBindIntent(id, provider))) {
+            host.deleteId(id)
+            pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+            requireContext().showToast(getString(R.string.widget_add_failed))
+        }
     }
 
-    private val bindWidgetLauncher = registerForActivityResult(
+    private val bindWidgetLauncher = registerForResultKeepingScreen(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        clearSuppressHome()
         ensureWidgetHost()
-        val host = widgetHost ?: return@registerForActivityResult
+        val host = widgetHost ?: return@registerForResultKeepingScreen
         val id = pendingWidgetId
         // If the system already bound the id (pick race) treat as success even when
         // the bind activity returns a non-OK code.
@@ -146,26 +148,25 @@ class NotePanelFragment : Fragment() {
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             requireContext().showToast(getString(R.string.widget_bind_denied))
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         finishWidgetSetup(id)
     }
 
-    private val configureWidgetLauncher = registerForActivityResult(
+    private val configureWidgetLauncher = registerForResultKeepingScreen(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        clearSuppressHome()
         ensureWidgetHost()
-        val host = widgetHost ?: return@registerForActivityResult
+        val host = widgetHost ?: return@registerForResultKeepingScreen
         val id = pendingWidgetId
         if (result.resultCode != Activity.RESULT_OK || id == AppWidgetManager.INVALID_APPWIDGET_ID) {
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-            return@registerForActivityResult
+            return@registerForResultKeepingScreen
         }
         host.persistBound(id)
         pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -222,7 +223,8 @@ class NotePanelFragment : Fragment() {
             TimerService.start(requireContext())
         }
 
-        applyPanelSize()
+        applyPanelMargins()
+        FontHelper.applyFont(binding.root, prefs)
         initAdapter()
         initSwipeFlow()
         initClickListeners()
@@ -230,23 +232,16 @@ class NotePanelFragment : Fragment() {
         binding.input.setText(draftForMode())
         render()
         binding.modeSwitch.post { positionSegmentIndicator(animate = false) }
+        if (savedInstanceState == null && mode == NotePanelMode.TIMER &&
+            arguments?.getBoolean(Constants.Key.EDIT_TIMER_DURATION) == true
+        ) showDurationDialog()
     }
 
-    private fun applyPanelSize() {
-        val topWeight = Constants.ProductivePanelSize.topSpacerWeight(prefs.productivePanelSize)
-        val lp = binding.topSpacer.layoutParams as LinearLayout.LayoutParams
-        // Keep spacer tiny / gone so title sits like Muslim Center (top-leading).
-        lp.weight = topWeight.coerceAtLeast(0f)
-        lp.height = 0
-        binding.topSpacer.layoutParams = lp
-        binding.topSpacer.visibility =
-            if (topWeight <= 0f) View.GONE else View.VISIBLE
+    private fun applyPanelMargins() {
         val margin = resources.getDimensionPixelSize(R.dimen.productive_edge_margin)
         (binding.headerRow.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
             marginStart = margin
             marginEnd = margin
-            // 36dp matches Muslim Center root paddingTop (no double status padding).
-            topMargin = resources.getDimensionPixelSize(R.dimen.productive_header_top)
         }
         (binding.bottomChrome.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
             marginStart = margin
@@ -257,11 +252,10 @@ class NotePanelFragment : Fragment() {
 
     private fun initKeyboardInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            // Muslim Center does not pad status bars on the root — only IME/nav so
-            // the title shares the same top inset look (paddingTop 36dp on header).
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            view.updatePadding(top = 0, bottom = maxOf(ime, nav))
+            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            view.updatePadding(top = status, bottom = maxOf(ime, nav))
             insets
         }
         ViewCompat.requestApplyInsets(binding.root)
@@ -288,6 +282,8 @@ class NotePanelFragment : Fragment() {
     }
 
     private fun initClickListeners() {
+        binding.btnBack.setOnClickListener { closePanel() }
+        binding.btnBack.addPressScale(0.9f)
         binding.notesTab.setOnClickListener { switchMode(NotePanelMode.NOTES) }
         binding.todoTab.setOnClickListener { switchMode(NotePanelMode.TODO) }
         binding.timerTab.setOnClickListener { switchMode(NotePanelMode.TIMER) }
@@ -451,14 +447,6 @@ class NotePanelFragment : Fragment() {
         }
         val hasSelection = selectedNoteIds.isNotEmpty()
 
-        binding.title.text = getString(
-            when (mode) {
-                NotePanelMode.NOTES -> R.string.notes
-                NotePanelMode.TODO -> R.string.todo
-                NotePanelMode.TIMER -> R.string.timer
-                NotePanelMode.WIDGETS -> R.string.widgets
-            },
-        )
         binding.input.hint = getString(if (mode == NotePanelMode.NOTES) R.string.write_note else R.string.write_todo)
         binding.send.contentDescription = getString(if (mode == NotePanelMode.NOTES) R.string.send else R.string.add)
 
@@ -552,11 +540,7 @@ class NotePanelFragment : Fragment() {
         val host = widgetHost ?: return
         val id = host.allocateId()
         pendingWidgetId = id
-        setSuppressHome()
-        runCatching {
-            pickWidgetLauncher.launch(host.createPickIntent(id))
-        }.onFailure {
-            clearSuppressHome()
+        if (!pickWidgetLauncher.launch(host.createPickIntent(id))) {
             host.deleteId(id)
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             requireContext().showToast(getString(R.string.widget_add_failed))
@@ -587,11 +571,7 @@ class NotePanelFragment : Fragment() {
         }
         if (host.needsConfigure(info)) {
             pendingWidgetId = appWidgetId
-            setSuppressHome()
-            runCatching {
-                configureWidgetLauncher.launch(host.createConfigureIntent(appWidgetId, info))
-            }.onFailure {
-                clearSuppressHome()
+            if (!configureWidgetLauncher.launch(host.createConfigureIntent(appWidgetId, info))) {
                 host.persistBound(appWidgetId, knownProvider ?: info.provider)
                 pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
                 if (mode != NotePanelMode.WIDGETS) mode = NotePanelMode.WIDGETS
@@ -614,14 +594,6 @@ class NotePanelFragment : Fragment() {
         }
     }
 
-    private fun setSuppressHome() {
-        (activity as? MainActivity)?.suppressHomeOnBackground = true
-    }
-
-    private fun clearSuppressHome() {
-        (activity as? MainActivity)?.suppressHomeOnBackground = false
-    }
-
     @Suppress("DEPRECATION")
     private fun readProviderExtra(data: android.content.Intent?): ComponentName? {
         if (data == null) return null
@@ -641,7 +613,7 @@ class NotePanelFragment : Fragment() {
         val negative = view.findViewById<TextView>(R.id.dialogNegative)
         positive.setText(R.string.remove)
         negative.setText(R.string.close)
-        val dialog = AppDialog.create(requireContext(), view, widthScale = prefs.productiveDialogWidthScale)
+        val dialog = screenDialog(view, widthScale = prefs.productiveDialogWidthScale)
         negative.setOnClickListener { dialog.dismiss() }
         positive.setOnClickListener {
             widgetHost?.deleteId(appWidgetId)
@@ -960,8 +932,7 @@ class NotePanelFragment : Fragment() {
         positive.setText(R.string.timer_add_time)
         negative.setText(R.string.close)
 
-        val dialog = AppDialog.create(
-            requireContext(),
+        val dialog = screenDialog(
             view,
             matchHeight = true,
         )
@@ -983,51 +954,30 @@ class NotePanelFragment : Fragment() {
         val completed = 1f - (timerSession.remainingMillis.toFloat() / total.toFloat())
         binding.timerProgress.progress = completed
         binding.timerValue.text = formatTimer(timerSession.remainingMillis)
-        binding.timerStart.isVisible = timerSession.isRunning.not()
-        binding.timerControls.isVisible = timerSession.isRunning || timerSession.remainingMillis != timerSession.totalMillis
+        // A paused timer resumes; a new or finished one starts. Never offer both.
+        val inProgress = timerSession.isRunning || timerSession.isPaused
+        binding.timerStart.isVisible = !inProgress
+        binding.timerControls.isVisible = inProgress
         binding.timerPause.text = getString(if (timerSession.isRunning) R.string.pause else R.string.resume)
     }
 
     private fun showDurationDialog() {
         val context = requireContext()
         val currentSeconds = timerSession.remainingSeconds
-        val minutesInput = AppCompatEditText(context).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            hint = getString(R.string.minutes)
-            setText((currentSeconds / 60L).toString())
-            setSelectAllOnFocus(true)
-            setBackgroundResource(R.drawable.bg_note_composer)
-            val pad = dp(14)
-            setPadding(pad, pad, pad, pad)
-        }
-        val secondsInput = AppCompatEditText(context).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            hint = getString(R.string.seconds)
-            setText((currentSeconds % 60L).toString())
-            setSelectAllOnFocus(true)
-            setBackgroundResource(R.drawable.bg_note_composer)
-            val pad = dp(14)
-            setPadding(pad, pad, pad, pad)
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            )
-            lp.topMargin = dp(10)
-            layoutParams = lp
-        }
-
         val view = layoutInflater.inflate(R.layout.dialog_app_input, null)
         view.findViewById<TextView>(R.id.dialogTitle).setText(R.string.duration)
         val container = view.findViewById<LinearLayout>(R.id.dialogInputContainer)
-        container.addView(minutesInput)
-        container.addView(secondsInput)
+        val fields = layoutInflater.inflate(R.layout.view_duration_input, container)
+        val minutesInput = fields.findViewById<EditText>(R.id.durationMinutes)
+        val secondsInput = fields.findViewById<EditText>(R.id.durationSeconds)
+        minutesInput.setText((currentSeconds / 60L).toString())
+        secondsInput.setText((currentSeconds % 60L).toString())
         val positive = view.findViewById<TextView>(R.id.dialogPositive)
         val negative = view.findViewById<TextView>(R.id.dialogNegative)
         positive.setText(R.string.save)
         negative.setText(R.string.close)
 
-        val dialog = AppDialog.create(
-            context,
+        val dialog = screenDialog(
             view,
             widthScale = prefs.productiveDialogWidthScale,
             onShow = { minutesInput.showKeyboard() },
@@ -1098,8 +1048,7 @@ class NotePanelFragment : Fragment() {
         positive.setText(R.string.save)
         negative.setText(R.string.close)
 
-        val dialog = AppDialog.create(
-            requireContext(),
+        val dialog = screenDialog(
             view,
             widthScale = prefs.productiveDialogWidthScale,
             onShow = { input.showKeyboard() },
@@ -1128,7 +1077,7 @@ class NotePanelFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
-        applyPanelSize()
+        applyPanelMargins()
         if (mode == NotePanelMode.WIDGETS) {
             ensureWidgetHost()
             widgetHost?.startListening()
@@ -1138,7 +1087,6 @@ class NotePanelFragment : Fragment() {
 
     override fun onDestroyView() {
         timerSession.release()
-        clearSuppressHome()
         widgetHost?.destroy()
         widgetHost = null
         super.onDestroyView()

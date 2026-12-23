@@ -132,6 +132,46 @@
         <item name="android:shadowColor">@android:color/transparent</item>
     </style>
 
+    <style name="DialogButton.Primary" parent="TextOnGlassActive">
+        <item name="android:background">@drawable/bg_button_primary</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">96dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+
+    <style name="DialogButton.Quiet" parent="TextSmallBold">
+        <item name="android:background">@drawable/bg_button_quiet</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">72dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+
+    <!-- Search inside a dialog. -->
+    <style name="DialogSearch" parent="TextSmall">
+        <item name="android:background">@drawable/bg_search_field</item>
+        <item name="android:drawableStart">@drawable/ic_search</item>
+        <item name="android:drawablePadding">10dp</item>
+        <!-- Without a tint the icon can keep its old colour after a theme switch. -->
+        <item name="drawableTint">?attr/primaryColorTrans80</item>
+        <item name="android:imeOptions">actionSearch</item>
+        <item name="android:inputType">textCapWords</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textColorHint">?attr/primaryColorTrans80</item>
+    </style>
+
     <style name="TextLargeOnGlassActive" parent="TextLarge">
         <item name="android:textColor">?attr/primaryInverseColor</item>
         <item name="android:shadowRadius">0</item>
@@ -181,11 +221,88 @@
 
     <!-- Subtle section header for Settings cards: smaller, semibold, spaced -->
     <style name="TextSectionTitle" parent="TextSmall">
+        <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
         <item name="android:fontFamily">@font/poppins_semibold</item>
         <item name="android:textColor">?attr/primaryColorTrans80</item>
         <item name="android:textSize">13sp</item>
         <item name="android:letterSpacing">0.08</item>
         <item name="android:textAllCaps">true</item>
+    </style>
+
+    <!-- One Settings row: label, then value. The gap between rows is padding, so it belongs
+         to the touch target. -->
+    <style name="SettingsRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:foreground">?android:attr/selectableItemBackground</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+
+    <style name="SettingsLabel" parent="TextSmall">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:textColor">?attr/primaryColor</item>
+    </style>
+
+    <style name="SettingsValue" parent="TextSmallBold">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">end</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:maxWidth">190dp</item>
+    </style>
+
+    <!-- A choice inside a row that opens in place. -->
+    <style name="SettingsOption" parent="TextSmallBold">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+    </style>
+
+    <style name="SettingsNote" parent="TextSmallLight">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:textColor">?attr/primaryColorTrans80</item>
+    </style>
+
+    <!-- The same back button and title, at the same place, on every screen behind Home. -->
+    <style name="ScreenBack">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/bg_glass_pill</item>
+        <item name="android:clickable">true</item>
+        <item name="android:contentDescription">@string/nav_back</item>
+        <item name="android:focusable">true</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:src">@drawable/ic_chevron_left</item>
+    </style>
+
+    <style name="ScreenTitle" parent="TextLarge">
+        <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">14dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">24sp</item>
     </style>
 
     <style name="TextSmallLight" parent="TextSmall">

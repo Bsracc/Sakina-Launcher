@@ -92,8 +92,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_check_inverse"
-                android:visibility="gone"
-                app:tint="?attr/primaryInverseColor" />
+                android:visibility="gone" />
 
         </FrameLayout>
 

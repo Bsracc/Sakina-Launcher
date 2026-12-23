@@ -6,8 +6,12 @@ object Constants {
         const val FLAG = "flag"
         const val RENAME = "rename"
         const val NOTE_PANEL_MODE = "note_panel_mode"
+        const val EDIT_TIMER_DURATION = "edit_timer_duration"
         const val SWIPE_DIRECTION = "swipe_direction"
         const val DHIKR_PERIOD = "dhikr_period"
+
+        /** Id of the Settings tab to open at. */
+        const val SETTINGS_TAB = "settings_tab"
     }
 
     object Dialog {
@@ -34,9 +38,17 @@ object Constants {
         const val OFF = 0
         const val ON = 1
         const val DATE_ONLY = 2
+        const val TIME_ONLY = 3
+
+        fun of(time: Boolean, date: Boolean): Int = when {
+            time && date -> ON
+            time -> TIME_ONLY
+            date -> DATE_ONLY
+            else -> OFF
+        }
 
         fun isTimeVisible(dateTimeVisibility: Int): Boolean {
-            return dateTimeVisibility == ON
+            return dateTimeVisibility == ON || dateTimeVisibility == TIME_ONLY
         }
 
         fun isDateVisible(dateTimeVisibility: Int): Boolean {
@@ -72,34 +84,6 @@ object Constants {
         const val OUTFIT = 4
     }
 
-    /** Height of the Productive (notes/todo/timer) panel overlay. */
-    object ProductivePanelSize {
-        const val COMPACT = 0
-        const val COMFORTABLE = 1
-        const val FULL = 2
-
-        /**
-         * Fraction of screen height used by Productive content (header + body +
-         * composer). Remaining height becomes the top scrim gap — values are
-         * intentionally far apart so Compact / Comfortable / Full are obvious.
-         */
-        fun contentHeightFraction(size: Int): Float = when (size) {
-            COMPACT -> 0.72f
-            COMFORTABLE -> 0.90f
-            else -> 0.98f
-        }
-
-        /**
-         * Top scrim spacer weight for [fragment_note_panel].
-         *
-         * Always 0 so the Productive title sits at the same top inset as Muslim
-         * Center (header marginTop = productive_header_top / 36dp). Panel size
-         * no longer pushes the chrome down the screen.
-         */
-        @Suppress("UNUSED_PARAMETER")
-        fun topSpacerWeight(size: Int): Float = 0f
-    }
-
     object CharacterIndicator {
         const val SHOW = 102
         const val HIDE = 101
@@ -132,6 +116,9 @@ object Constants {
     const val FLAG_SET_HOME_APP_8 = 8
     const val FLAG_SET_HOME_APP_9 = 9
     const val FLAG_SET_HOME_APP_10 = 10
+
+    /** Every Home slot. The FLAG_SET_HOME_APP_* values are the slot numbers. */
+    val HOME_SLOTS = FLAG_SET_HOME_APP_1..FLAG_SET_HOME_APP_10
 
     const val FLAG_SET_SWIPE_LEFT_APP = 11
     const val FLAG_SET_SWIPE_RIGHT_APP = 12

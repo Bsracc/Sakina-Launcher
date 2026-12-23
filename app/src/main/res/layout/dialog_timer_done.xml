@@ -3,7 +3,8 @@
   Timer "time's up" modal — full-screen blocking popup.
 
   Design language (PUSAT MUSLIM signature):
-   - Full-screen glass scrim: the popup owns the screen until dismissed.
+   - Over other apps TimerService adds a full-screen scrim: the popup owns the screen
+     until dismissed. In the launcher it is a dialog.
    - Ring icon: the mindful countdown ring motif, reused as the identity mark —
      the single circular glyph that this launcher's timer moments share.
    - One glass sheet card, centered, with generous radius + hairline (same
@@ -14,8 +15,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_glass_scrim">
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:id="@+id/dialogCard"
@@ -74,29 +74,16 @@
 
             <TextView
                 android:id="@+id/dialogPositive"
-                style="@style/TextOnGlassActive"
+                style="@style/DialogButton.Primary"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_note_segment_selected"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:gravity="center"
-                android:minHeight="52dp"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="14dp" />
+                android:layout_height="wrap_content" />
 
             <TextView
                 android:id="@+id/dialogNegative"
-                style="@style/TextSmallBold"
+                style="@style/DialogButton.Quiet"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_selector_row"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:gravity="center"
-                android:minHeight="48dp"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="12dp"
-                android:textColor="?attr/primaryColor" />
+                android:layout_marginTop="10dp" />
 
         </LinearLayout>
 

@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.widget.TextView
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
@@ -21,6 +22,7 @@ import app.sakinalauncher.data.AppModel
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.databinding.FragmentAppDrawerBinding
+import app.sakinalauncher.helper.FontHelper.withChosenFont
 import app.sakinalauncher.helper.addSystemBarInsetsPadding
 import app.sakinalauncher.helper.deletePinnedShortcut
 import app.sakinalauncher.helper.frostWallpaperWhileResumed
@@ -28,7 +30,6 @@ import app.sakinalauncher.helper.hideKeyboard
 import app.sakinalauncher.helper.isEinkDisplay
 import app.sakinalauncher.helper.isPrivateSpaceProfile
 import app.sakinalauncher.helper.isSystemApp
-import app.sakinalauncher.helper.MindfulLaunchHelper
 import app.sakinalauncher.helper.openAppInfo
 import app.sakinalauncher.helper.openSearch
 import app.sakinalauncher.helper.openUrl
@@ -41,10 +42,16 @@ class AppDrawerFragment : Fragment() {
     private lateinit var prefs: Prefs
     private lateinit var adapter: AppDrawerAdapter
     private lateinit var linearLayoutManager: LinearLayoutManager
+    private lateinit var groupDialogs: AppGroupDialogs
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
     private var currentAppList: List<AppModel>? = null
+    private var currentGroups: List<AppModel.Group> = emptyList()
+
+    /** Groups can be opened from the drawer or put in a Home slot, not picked elsewhere. */
+    private val showsGroups get() = flag == Constants.FLAG_LAUNCH_APP || flag in Constants.HOME_SLOTS
+
     private var currentPrivateSpaceApps: List<AppModel>? = null
     private var currentPrivateSpaceLocked: Boolean = true
     private var currentPrivateSpaceAvailable: Boolean = false
@@ -71,6 +78,7 @@ class AppDrawerFragment : Fragment() {
         // a flat 25% shade, which measured 2.79:1 for a partly-transparent app icon.
         frostWallpaperWhileResumed()
         prefs = Prefs(requireContext())
+        groupDialogs = AppGroupDialogs(this, prefs)
         arguments?.let {
             flag = it.getInt(Constants.Key.FLAG, Constants.FLAG_LAUNCH_APP)
             canRename = it.getBoolean(Constants.Key.RENAME, false)
@@ -85,6 +93,7 @@ class AppDrawerFragment : Fragment() {
     }
 
     private fun initViews() {
+        binding.root.withChosenFont()
         if (flag == Constants.FLAG_HIDDEN_APPS)
             binding.search.queryHint = getString(R.string.hidden_apps)
         else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP || flag == Constants.FLAG_SET_MINDFUL_APP)
@@ -135,6 +144,10 @@ class AppDrawerFragment : Fragment() {
             flag,
             prefs.appLabelAlignment,
             appClickListener = { appModel ->
+                if (appModel is AppModel.Group && flag == Constants.FLAG_LAUNCH_APP) {
+                    openGroup(appModel)
+                    return@AppDrawerAdapter
+                }
                 if (flag == Constants.FLAG_SET_MINDFUL_APP) {
                     // Selection happens on the checkbox only; tapping the label just
                     // gives haptic-free visual feedback (nothing) so users can't
@@ -157,7 +170,7 @@ class AppDrawerFragment : Fragment() {
             },
             appDeleteListener = { appModel ->
                 when (appModel) {
-                    is AppModel.PrivateSpaceHeader -> {}
+                    is AppModel.PrivateSpaceHeader, is AppModel.Group -> {}
                     is AppModel.PinnedShortcut ->
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
                             requireContext().deletePinnedShortcut(
@@ -224,9 +237,9 @@ class AppDrawerFragment : Fragment() {
                     // ListAdapter's DiffUtil sees the same package+label after the
                     // toggle, so a plain getAppList() produces no notify — the
                     // checkbox would not flip on screen. Force the row to re-bind.
-                    val pos = currentAppList?.indexOfFirst {
+                    val pos = adapter.currentList.indexOfFirst {
                         it is AppModel.App && it.appPackage == appModel.appPackage && it.user == appModel.user
-                    } ?: -1
+                    }
                     if (pos >= 0) adapter.notifyItemChanged(pos)
                     viewModel.getAppList()
                 }
@@ -237,7 +250,15 @@ class AppDrawerFragment : Fragment() {
             privateSpaceSettingsListener = {
                 viewModel.openPrivateSpaceSettings()
                 findNavController().popBackStack(R.id.mainFragment, false)
-            }
+            },
+            groupLongClickListener = { group ->
+                binding.search.hideKeyboard()
+                groupDialogs.manage(group.groupId) {
+                    // Refreshing a filtered list auto-opens a single remaining match.
+                    binding.search.setQuery("", false)
+                    viewModel.getAppGroups()
+                }
+            },
         )
 
         linearLayoutManager = object : LinearLayoutManager(requireContext()) {
@@ -264,8 +285,6 @@ class AppDrawerFragment : Fragment() {
     }
 
     private fun initObservers() {
-        viewModel.firstOpen.observe(viewLifecycleOwner) {
-        }
         if (flag == Constants.FLAG_HIDDEN_APPS) {
             viewModel.hiddenApps.observe(viewLifecycleOwner) {
                 it?.let {
@@ -276,6 +295,12 @@ class AppDrawerFragment : Fragment() {
             viewModel.appList.observe(viewLifecycleOwner) {
                 currentAppList = it
                 scheduleCombinedAppListUpdate()
+            }
+            if (showsGroups) {
+                viewModel.appGroups.observe(viewLifecycleOwner) {
+                    currentGroups = it
+                    scheduleCombinedAppListUpdate()
+                }
             }
             if (flag == Constants.FLAG_LAUNCH_APP) {
                 viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) {
@@ -291,23 +316,6 @@ class AppDrawerFragment : Fragment() {
                     scheduleCombinedAppListUpdate()
                 }
             }
-        }
-        // B1: the mindful countdown must attach to an Activity window (a dialog on
-        // the application context throws BadTokenException and force-closes).
-        viewModel.mindfulLaunchEvent.observe(viewLifecycleOwner) { request ->
-            request ?: return@observe
-            if (flag != Constants.FLAG_LAUNCH_APP && flag != Constants.FLAG_HIDDEN_APPS) return@observe
-            MindfulLaunchHelper.startMindfulCountdown(
-                requireActivity(),
-                prefs,
-                request.appLabel,
-                onLaunch = {
-                    viewModel.launchComponent(request.component, request.userHandle)
-                },
-                onCancel = {
-                    requireContext().showToast(getString(R.string.mindful_launch_cancelled))
-                }
-            )
         }
     }
 
@@ -330,7 +338,8 @@ class AppDrawerFragment : Fragment() {
 
     private fun updateCombinedAppList() {
         val apps = currentAppList ?: return
-        val combined = apps.toMutableList()
+        // Groups lead the list: they are few, and are the user's own shortcuts into it.
+        val combined = (currentGroups + apps).toMutableList()
 
         if (flag == Constants.FLAG_LAUNCH_APP && currentPrivateSpaceAvailable) {
             combined.add(AppModel.PrivateSpaceHeader(isLocked = currentPrivateSpaceLocked))
@@ -345,7 +354,24 @@ class AppDrawerFragment : Fragment() {
         }
     }
 
+    private fun openGroup(group: AppModel.Group) {
+        binding.search.hideKeyboard()
+        groupDialogs.open(group.groupId) { app ->
+            viewModel.selectedApp(app, Constants.FLAG_LAUNCH_APP)
+            findNavController().popBackStack(R.id.mainFragment, false)
+        }
+    }
+
     private fun initClickListeners() {
+        binding.newGroup.isVisible = flag in Constants.HOME_SLOTS
+        binding.newGroup.setOnClickListener {
+            binding.search.hideKeyboard()
+            // Started from a Home slot, so the finished group goes straight into it.
+            groupDialogs.create { group ->
+                viewModel.selectedApp(AppModel.Group(group.id, group.name, group.members.size), flag)
+                findNavController().popBackStack()
+            }
+        }
         binding.appRename.setOnClickListener {
             val name = binding.search.query.toString().trim()
             if (name.isEmpty()) {
@@ -414,6 +440,7 @@ class AppDrawerFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        groupDialogs.dismiss()
         super.onDestroyView()
         _binding = null
     }

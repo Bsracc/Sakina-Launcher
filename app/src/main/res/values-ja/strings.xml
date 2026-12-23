@@ -63,7 +63,6 @@
     <string name="hide">隠れる</string>
     <string name="status_bar">ステータスバーを表示する</string>
     <string name="rename">名前の変更</string>
-    <string name="show_date_time">日付時刻を表示する</string>
     <string name="appearance">外観</string>
     <string name="gestures">ジェスチャー</string>
     <string name="theme_mode">テーマモード</string>
@@ -86,7 +85,6 @@
     <string name="copy">コピー</string>
     <string name="close">閉じる</string>
     <string name="date">日にち</string>
-    <string name="date_only">日付のみ</string>
     <string name="bottom_on">下: オン</string>
     <string name="bottom_off">下：オフ</string>
     <string name="please_set_sakina_as_default_first">まず Sakinah Launcher をデフォルトのランチャーとして設定してください</string>

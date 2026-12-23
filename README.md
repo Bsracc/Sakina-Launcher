@@ -66,7 +66,7 @@ you actually open every day kept a single swipe away.
 ## ✨ Features
 
 ### 🌙 Quiet Launcher
-- Minimal, text-first home screen with up to 8 favourite apps.
+- Minimal, text-first home screen with up to 10 favourite apps.
 - Swipe gestures (left / right / down) mapped to apps, app drawer, notes, todos, timer and the Muslim Center.
 - Hidden apps and app renaming.
 - Light, dark and system theme modes; adaptive glass surfaces with real backdrop blur on Android 12+.
@@ -89,7 +89,7 @@ you actually open every day kept a single swipe away.
 - Focus / Pomodoro timer with circular progress.
 - **Home-screen widgets**: a real `AppWidgetHost` tab — add any installed widget, drag to
   resize, reorder, remove.
-- Per-module toggles, three panel sizes and a dialog-width scale in Settings.
+- Per-module toggles and a dialog-width scale in Settings. (A panel-size option is shown but has no effect at the moment.)
 - Keyboard-aware panel — rises above the IME, never hidden behind it.
 
 ### 🔒 Privacy
@@ -168,14 +168,14 @@ The easiest way is to grab a prebuilt APK from the Releases page.
 
 ### Automatic release (GitHub Actions)
 
-Workflow: [`.github/workflows/release.yml`](.github/workflows/release.yml)
+Workflow: [`.github/workflows/release-apk.yml`](.github/workflows/release-apk.yml)
 
 | How | What happens |
 | --- | --- |
-| Push a tag `v*` | e.g. `git tag v6.6.1 && git push origin v6.6.1` → build + GitHub Release |
-| **Actions → Release APK → Run workflow** | Manual release; optional custom tag / pre-release |
+| Push to `master` | Build + a new GitHub Release tagged `<versionName>-build.<run number>` (for example `v6.6.4-build.9`) |
+| **Actions → Build & Publish Release APK → Run workflow** | The same, run manually |
 
-The workflow runs unit tests, builds `assembleRelease`, and uploads the APK to [Releases](https://github.com/Bsraccc1/Sakina-Launcher/releases).
+The workflow runs unit tests, builds `assembleRelease`, and uploads the APK and its `.sha256` checksum to [Releases](https://github.com/Bsraccc1/Sakina-Launcher/releases). Pushing a tag does not trigger a release. `build-apk.yml` (manual) builds a debug APK only.
 
 ---
 
@@ -183,7 +183,7 @@ The workflow runs unit tests, builds `assembleRelease`, and uploads the APK to [
 
 **Requirements**
 
-- JDK 17 or newer (JDK 21 works)
+- JDK 17 or 21 (AGP 8.9.1 does not support JDK 25)
 - Android SDK with compile SDK 36
 - The Gradle wrapper bundled in this repo (no separate Gradle install needed)
 
@@ -215,8 +215,8 @@ cd Sakina-Launcher
 Output APKs land in `app/build/outputs/apk/`.
 
 > [!IMPORTANT]
-> Pushing a git tag like `v6.5.0` triggers the [release workflow](.github/workflows/release.yml),
-> which builds the APK and publishes it to GitHub Releases as `Sakina-Launcher-<version>.apk`.
+> Every push to `master` triggers the [release workflow](.github/workflows/release-apk.yml),
+> which builds the APK and publishes it to GitHub Releases as `Sakinah-Launcher-<versionName>-build.<n>.apk`.
 
 ---
 
@@ -248,7 +248,7 @@ change is most likely to show up:
 | Surface | How to reach it | What to look for |
 | --- | --- | --- |
 | App drawer | Swipe up on home | Rows scroll cleanly; long-press opens the menu; rename, hide, unhide, search all work |
-| Settings pickers | Long-press home | Each row expands its inline picker (apps count, date/time, alignment, theme, text size, gestures) |
+| Settings | Long-press home | Each tab jumps to its section and follows scrolling; each row expands its inline picker (apps count, alignment, theme, text size, gestures) |
 | Productive panel | Swipe left/right (per your gesture setting) | Notes / Todo / Timer / Widgets tabs switch without the widget rebuilding or flickering |
 | Widget tab | Productive → Widgets | Add, long-press to edit, drag-resize, reorder, remove; the size survives leaving and returning |
 | Muslim Center | Swipe left/right (per your gesture setting) | Prayer card populates offline; dzikir reader tabs and paging work |

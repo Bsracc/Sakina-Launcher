@@ -14,6 +14,7 @@ import app.sakinalauncher.data.TodoItem
 import app.sakinalauncher.databinding.AdapterNoteDaySeparatorBinding
 import app.sakinalauncher.databinding.AdapterNoteMessageBinding
 import app.sakinalauncher.databinding.AdapterTodoItemBinding
+import app.sakinalauncher.helper.FontHelper.withChosenFont
 
 class NotePanelAdapter(
     private val onNoteClick: (NoteMessage) -> Unit,
@@ -44,11 +45,13 @@ class NotePanelAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
-        return when (viewType) {
+        val holder = when (viewType) {
             VIEW_TYPE_SEPARATOR -> SeparatorViewHolder(AdapterNoteDaySeparatorBinding.inflate(inflater, parent, false))
             VIEW_TYPE_TODO -> TodoViewHolder(AdapterTodoItemBinding.inflate(inflater, parent, false))
             else -> NoteViewHolder(AdapterNoteMessageBinding.inflate(inflater, parent, false))
         }
+        holder.itemView.withChosenFont()
+        return holder
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {

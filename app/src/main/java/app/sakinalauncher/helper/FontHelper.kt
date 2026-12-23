@@ -72,6 +72,13 @@ object FontHelper {
         apply(root, family, base)
     }
 
+    /** For list rows and dialogs: the default font keeps the weights their layouts give it. */
+    fun <T : View> T.withChosenFont(): T {
+        val prefs = Prefs(context)
+        if (prefs.fontFamily != Constants.FontFamily.POPPINS) applyFont(this, prefs)
+        return this
+    }
+
     private fun apply(view: View, family: Int, base: Typeface) {
         when (view) {
             is ViewGroup -> {

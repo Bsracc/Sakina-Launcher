@@ -5,6 +5,7 @@
     android:layout_height="match_parent">
 
     <LinearLayout
+        android:id="@+id/dialogCard"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center"
@@ -12,6 +13,7 @@
         android:layout_marginVertical="56dp"
         android:animateLayoutChanges="true"
         android:background="@drawable/bg_glass_sheet"
+        android:clipToPadding="false"
         android:orientation="vertical"
         android:paddingHorizontal="22dp"
         android:paddingTop="22dp"
@@ -29,30 +31,25 @@
 
         <EditText
             android:id="@+id/searchInput"
-            style="@style/TextMedium"
+            style="@style/DialogSearch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_glass_inset"
-            android:hint="@string/search"
-            android:imeOptions="actionSearch"
-            android:inputType="textCapWords"
-            android:maxLines="1"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="14dp"
-            android:textColor="?attr/primaryColor"
-            android:textColorHint="?attr/primaryColorTrans50" />
+            android:layout_marginTop="16dp"
+            android:hint="@string/search" />
 
         <ListView
             android:id="@+id/cityList"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="14dp"
+            android:layout_marginHorizontal="-12dp"
+            android:layout_marginTop="8dp"
             android:layout_weight="1"
             android:divider="@android:color/transparent"
-            android:dividerHeight="6dp"
+            android:dividerHeight="0dp"
             android:layoutAnimation="@anim/layout_anim_from_bottom"
+            android:fadingEdgeLength="28dp"
             android:overScrollMode="never"
+            android:requiresFadingEdge="vertical"
             android:scrollbars="none"
             tools:listitem="@layout/adapter_prayer_location" />
 
@@ -62,7 +59,6 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:alpha="0.62"
             android:gravity="center"
             android:text="@string/no_results"
             android:visibility="gone" />

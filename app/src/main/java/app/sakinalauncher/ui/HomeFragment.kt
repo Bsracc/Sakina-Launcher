@@ -1,5 +1,6 @@
 package app.sakinalauncher.ui
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
@@ -18,19 +19,31 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
+import androidx.core.view.children
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.navOptions
 import app.sakinalauncher.MainViewModel
 import app.sakinalauncher.R
+import app.sakinalauncher.data.AppGroup
+import app.sakinalauncher.data.AppGroupStore
 import app.sakinalauncher.data.AppModel
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.NotePanelMode
 import app.sakinalauncher.data.Prefs
+import app.sakinalauncher.data.muslim.HijriDate
+import app.sakinalauncher.data.muslim.PrayerApiClient
+import app.sakinalauncher.data.muslim.PrayerTimeRepository
+import app.sakinalauncher.data.muslim.PrayerTimeStore
 import app.sakinalauncher.databinding.FragmentHomeBinding
 import app.sakinalauncher.helper.appUsagePermissionGranted
 import app.sakinalauncher.helper.FontHelper
@@ -51,11 +64,17 @@ import app.sakinalauncher.listener.ViewSwipeTouchListener
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.ceil
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener {
 
     private lateinit var prefs: Prefs
     private lateinit var viewModel: MainViewModel
+    private lateinit var groupDialogs: AppGroupDialogs
+    private lateinit var prayerRepository: PrayerTimeRepository
 
     /**
      * Hoisted out of [populateDateTime]: that runs on every onResume, and constructing a
@@ -80,6 +99,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         prefs = Prefs(requireContext())
+        groupDialogs = AppGroupDialogs(this, prefs)
+        prayerRepository = PrayerTimeRepository(
+            PrayerApiClient.api, PrayerApiClient.aladhanApi, PrayerTimeStore(requireContext())
+        )
         batteryManager = requireContext().getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
         // Legibility treatment for text drawn straight on the wallpaper. Pointless when
         // the user has chosen a solid background — there is no wallpaper to fight.
@@ -94,6 +117,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
         initClickListeners()
+        keepLinesCurrent()
     }
 
     override fun onResume() {
@@ -112,12 +136,19 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         else hideStatusBar()
     }
 
+    override fun onPause() {
+        // Pressing Home while a group is open pauses this fragment without destroying it.
+        groupDialogs.dismiss()
+        super.onPause()
+    }
+
     override fun onClick(view: View) {
         when (view.id) {
             R.id.lock -> {}
             R.id.recents -> {}
             R.id.clock -> openClockApp()
             R.id.date -> openCalendarApp()
+            R.id.nextPrayerLine -> openMuslimCenter(isLeft = prefs.swipeRightTarget != Constants.SwipeTarget.MUSLIM_CENTER)
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
 
@@ -229,7 +260,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             populateDateTime()
         }
         viewModel.screenTimeValue.observe(viewLifecycleOwner) {
-            it?.let { binding.tvScreenTime.text = it }
+            it?.let {
+                binding.tvScreenTime.text = it
+                fitHome()
+            }
         }
         viewModel.showRecentApps.observe(viewLifecycleOwner) {
             binding.recents.performClick()
@@ -256,6 +290,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         binding.recents.setOnClickListener(this)
         binding.clock.setOnClickListener(this)
         binding.date.setOnClickListener(this)
+        binding.nextPrayerLine.setOnClickListener(this)
         binding.clock.setOnLongClickListener(this)
         binding.date.setOnLongClickListener(this)
         binding.setDefaultLauncher.setOnClickListener(this)
@@ -268,12 +303,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         val verticalGravity = if (prefs.homeBottomAlignment) Gravity.BOTTOM else Gravity.CENTER_VERTICAL
         binding.homeAppsLayout.gravity = horizontalGravity or verticalGravity
         binding.dateTimeLayout.gravity = horizontalGravity
-        // Landscape XML uses wrap_content + layout_gravity; update parent gravity so
-        // start/end alignment actually moves the clock block across the screen.
-        (binding.dateTimeLayout.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
-            lp.gravity = Gravity.TOP or horizontalGravity
-            binding.dateTimeLayout.layoutParams = lp
-        }
+        if (isLandscape()) placeSideBySide(horizontalGravity)
         binding.homeApp1.gravity = horizontalGravity
         binding.homeApp2.gravity = horizontalGravity
         binding.homeApp3.gravity = horizontalGravity
@@ -287,19 +317,57 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     }
 
     private fun populateDateTime() {
-        binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
+        val now = System.currentTimeMillis()
         binding.clock.isVisible = Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility)
         binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
+        binding.hijriDate.isVisible = prefs.showHijriDate
 
-        reusableDate.time = System.currentTimeMillis()
-        var dateText = dateFormat.format(reusableDate)
+        reusableDate.time = now
+        binding.date.text = dateFormat.format(reusableDate)
+        if (prefs.showHijriDate)
+            binding.hijriDate.text = HijriDate.of(now, prefs.hijriDateOffset).label(resources)
 
         if (!prefs.showStatusBar) {
             val battery = batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 0
-            if (battery > 0)
-                dateText = getString(R.string.day_battery, dateText, battery)
+            val line = listOf(binding.date, binding.hijriDate).firstOrNull { it.isVisible }
+            if (battery > 0 && line != null)
+                line.text = getString(R.string.day_battery, line.text, battery)
         }
-        binding.date.text = dateText.replace(".,", ",")
+        binding.date.text = binding.date.text.toString().replace(".,", ",")
+        dateTimeBlockChanged()
+    }
+
+    /** On every minute while Home is on screen: the countdown moves, and midnight changes the dates. */
+    private fun keepLinesCurrent() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (isActive) {
+                    populateDateTime()
+                    populateNextPrayer()
+                    delay(60_000 - System.currentTimeMillis() % 60_000)
+                }
+            }
+        }
+    }
+
+    /** Never touches the network: Home shows what the Muslim Center stored, or computes it. */
+    private suspend fun populateNextPrayer() {
+        val schedule = if (prefs.showNextPrayer && prayerRepository.isPlaceKnown) prayerRepository.loadCachedToday() else null
+        val prayer = schedule?.nextPrayer()
+        val minutes = prayer?.let { schedule.minutesUntil(it) }
+        val binding = _binding ?: return
+        binding.nextPrayerLine.isVisible = minutes != null
+        if (prayer != null && minutes != null) {
+            val context = requireContext()
+            binding.nextPrayerLine.text =
+                getString(R.string.home_next_prayer, context.prayerLabel(prayer.name), context.durationLabel(minutes))
+        }
+        dateTimeBlockChanged()
+    }
+
+    private fun dateTimeBlockChanged() {
+        binding.dateTimeLayout.isVisible = binding.dateTimeLayout.children.any { it.isVisible }
+        fitHome()
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -309,11 +377,11 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         viewModel.getTodaysScreenTime()
         binding.tvScreenTime.visibility = View.VISIBLE
 
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val horizontalMargin = if (isLandscape) 64.dpToPx() else 10.dpToPx()
-        // Base offset below the clock block. With large system font scales the clock
-        // (60sp + date) grows past this offset, so placeScreenTimeBelowClock() re-anchors
-        // the meta lines under the measured clock height instead of overlapping it.
+        val isLandscape = isLandscape()
+        val horizontalMargin = if (isLandscape) 17.dpToPx() else 10.dpToPx()
+        // Portrait puts these lines across from the clock; in landscape the apps are there.
+        val side = if ((prefs.homeAlignment == Gravity.END) == isLandscape) Gravity.END else Gravity.START
+        // Level with the clock; fitHome() moves the lines below it when they do not fit beside it.
         val marginTop = if (isLandscape) {
             if (prefs.dateTimeVisibility == Constants.DateTime.DATE_ONLY) 36.dpToPx() else 56.dpToPx()
         } else {
@@ -326,11 +394,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             topMargin = marginTop
             marginStart = horizontalMargin
             marginEnd = horizontalMargin
-            gravity = if (prefs.homeAlignment == Gravity.END) Gravity.START else Gravity.END
+            gravity = side
         }
         binding.tvScreenTime.layoutParams = params
         binding.tvScreenTime.setPadding(10.dpToPx())
-        placeScreenTimeBelowClock(marginTop, horizontalMargin)
 
         // B2: daily screen-time goal progress line (shown only when a goal is set)
         val goalMinutes = prefs.dailyScreenTimeGoalMinutes
@@ -351,7 +418,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                     topMargin = marginTop + 36.dpToPx()
                     marginStart = horizontalMargin
                     marginEnd = horizontalMargin
-                    gravity = if (prefs.homeAlignment == Gravity.END) Gravity.START else Gravity.END
+                    gravity = side
                 }
                 binding.tvScreenTimeGoal.layoutParams = goalParams
                 binding.tvScreenTimeGoal.setPadding(10.dpToPx(), 0, 10.dpToPx(), 6.dpToPx())
@@ -359,34 +426,69 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         } else {
             binding.tvScreenTimeGoal.visibility = View.GONE
         }
+        fitHome()
     }
 
     /**
-     * Re-anchors the screen-time meta lines below the measured clock block. The XML
-     * defaults (72dp / 108dp) assume the default font scale; at larger scales the
-     * 60sp clock outgrows them and the meta lines would overlap the clock text. This
-     * waits for one layout pass, reads the real clock bottom, and only bumps the
-     * offset when the clock is taller than the base offset (never the reverse, so the
-     * normal look is untouched).
+     * Makes everything on Home fit, whatever the text size and however many lines are on.
+     * The screen-time lines sit beside the clock and dates, or below when there is no room.
+     * In portrait the apps start below whatever is above them. If they then need more height
+     * than is left, their rows move closer together.
      */
-    private fun placeScreenTimeBelowClock(baseMarginTop: Int, horizontalMargin: Int) {
-        binding.dateTimeLayout.doOnLayout { dt ->
-            if (dt.visibility != View.VISIBLE) return@doOnLayout
-            val clockBottom = dt.top + dt.height
-            val neededTop = clockBottom + 12.dpToPx()
-            if (neededTop <= baseMarginTop) return@doOnLayout
-            val params = binding.tvScreenTime.layoutParams as FrameLayout.LayoutParams
-            if (params.topMargin < neededTop) {
-                params.topMargin = neededTop
-                binding.tvScreenTime.layoutParams = params
-            }
-            val goalParams = binding.tvScreenTimeGoal.layoutParams as? FrameLayout.LayoutParams
-            if (goalParams != null && binding.tvScreenTimeGoal.visibility == View.VISIBLE) {
-                if (goalParams.topMargin < neededTop + 36.dpToPx()) {
-                    goalParams.topMargin = neededTop + 36.dpToPx()
-                    binding.tvScreenTimeGoal.layoutParams = goalParams
+    private fun fitHome() {
+        binding.mainLayout.doOnLayout {
+            val binding = _binding ?: return@doOnLayout
+            val block = binding.dateTimeLayout
+            val blockLines = if (block.isVisible) block.children.filter { it.isVisible }.toList() else emptyList()
+            val blockBottom = if (block.isVisible) block.bottom else 0
+            val list = binding.homeAppsLayout
+            val apps = list.children.filter { it.isVisible }.toList()
+
+            var below = blockBottom + 12.dpToPx()
+            var appsTop = if (isLandscape()) list.paddingTop else maxOf(list.paddingTop, blockBottom)
+            listOf(binding.tvScreenTime, binding.tvScreenTimeGoal).filter { it.isVisible }.forEach { line ->
+                val params = line.layoutParams as FrameLayout.LayoutParams
+                if (blockLines.any { it.sharesColumnWith(line, block.left) }) {
+                    if (params.topMargin < below) {
+                        params.topMargin = below
+                        line.layoutParams = params
+                    }
+                    below = params.topMargin + line.height
                 }
+                if (apps.any { it.sharesColumnWith(line, list.left) })
+                    appsTop = maxOf(appsTop, params.topMargin + line.height)
             }
+
+            if (apps.isEmpty()) return@doOnLayout
+            if (apps.first().top < appsTop) list.updatePadding(top = appsTop)
+            // The last rows are measured flat when they run out of room; the first one never is.
+            val needed = apps.sumOf { maxOf(it.height, apps.first().height) }
+            val missing = needed - (list.height - appsTop - list.paddingBottom)
+            if (missing > 0) {
+                val rowPadding = maxOf(apps.first().paddingTop - ceil(missing / (2f * apps.size)).toInt(), 4.dpToPx())
+                apps.forEach { it.updatePadding(top = rowPadding, bottom = rowPadding) }
+            }
+        }
+    }
+
+    /** Whether this view, inside a parent at [parentLeft], is above or below [other] rather than beside it. */
+    private fun View.sharesColumnWith(other: View, parentLeft: Int) =
+        parentLeft + left < other.right && parentLeft + right > other.left
+
+    private fun isLandscape() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    /** Landscape is too low to stack them: the clock takes one half and the apps the other. */
+    private fun placeSideBySide(horizontalGravity: Int) {
+        val clockSide = if (horizontalGravity == Gravity.END) Gravity.END else Gravity.START
+        val appsSide = if (clockSide == Gravity.END) Gravity.START else Gravity.END
+        listOf(
+            binding.dateTimeLayout to (Gravity.TOP or clockSide),
+            binding.homeAppsLayout to appsSide,
+        ).forEach { (view, side) ->
+            val params = view.layoutParams as FrameLayout.LayoutParams
+            params.width = resources.displayMetrics.widthPixels / 2 - params.marginStart - params.marginEnd
+            params.gravity = side
+            view.layoutParams = params
         }
     }
 
@@ -478,6 +580,12 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         isShortcut: Boolean,
         shortcutId: String?,
     ): Boolean {
+        AppGroup.idFromSlot(packageName)?.let { groupId ->
+            val exists = AppGroupStore(prefs).getGroup(groupId) != null
+            textView.text = if (exists) appName else ""
+            return exists
+        }
+
         // Get user handle for the app/shortcut
         val userHandle = getUserHandleFromString(requireContext(), userString)
 
@@ -594,6 +702,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     }
 
     private fun homeAppClicked(location: Int) {
+        AppGroup.idFromSlot(prefs.getAppPackage(location))?.let { groupId ->
+            groupDialogs.open(groupId) { viewModel.selectedApp(it, Constants.FLAG_LAUNCH_APP) }
+            return
+        }
         launchAppOrShortcut(
             appName = prefs.getAppName(location),
             packageName = prefs.getAppPackage(location),
@@ -620,39 +732,38 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         }
     }
 
-    private fun openNotePanel(mode: NotePanelMode, isLeft: Boolean) {
-        val navController = findNavController()
-        if (navController.currentDestination?.id == R.id.notePanelFragment) return
-        val direction = if (isLeft) Constants.SwipeDirection.LEFT else Constants.SwipeDirection.RIGHT
-        val args = bundleOf(
-            Constants.Key.NOTE_PANEL_MODE to mode.name,
-            Constants.Key.SWIPE_DIRECTION to direction
-        )
-        try {
-            navController.navigate(R.id.action_mainFragment_to_notePanelFragment, args)
-        } catch (e: Exception) {
-            try {
-                navController.navigate(R.id.notePanelFragment, args)
-            } catch (fallbackException: Exception) {
-                fallbackException.printStackTrace()
-            }
-        }
-    }
+    private fun openNotePanel(mode: NotePanelMode, isLeft: Boolean) =
+        openPanel(R.id.notePanelFragment, isLeft, Constants.Key.NOTE_PANEL_MODE to mode.name)
 
-    private fun openMuslimCenter(isLeft: Boolean) {
+    private fun openMuslimCenter(isLeft: Boolean) = openPanel(R.id.muslimCenterFragment, isLeft)
+
+    /** Panels come in from the side the finger pulls them from, and leave the same way. */
+    private fun openPanel(destination: Int, isLeft: Boolean, vararg args: Pair<String, Any?>) {
         val navController = findNavController()
-        if (navController.currentDestination?.id == R.id.muslimCenterFragment) return
+        if (navController.currentDestination?.id != R.id.mainFragment) return
         val direction = if (isLeft) Constants.SwipeDirection.LEFT else Constants.SwipeDirection.RIGHT
-        val args = bundleOf(Constants.Key.SWIPE_DIRECTION to direction)
-        try {
-            navController.navigate(R.id.action_mainFragment_to_muslimCenterFragment, args)
-        } catch (e: Exception) {
-            try {
-                navController.navigate(R.id.muslimCenterFragment, args)
-            } catch (fallbackException: Exception) {
-                fallbackException.printStackTrace()
-            }
-        }
+        // Off when the user has asked the system to remove animations.
+        val slide = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
+        navController.navigate(
+            destination,
+            bundleOf(Constants.Key.SWIPE_DIRECTION to direction, *args),
+            navOptions {
+                anim {
+                    enter = when {
+                        !slide -> R.anim.fade_enter
+                        isLeft -> R.anim.panel_enter_right
+                        else -> R.anim.panel_enter_left
+                    }
+                    exit = R.anim.fade_exit
+                    popEnter = R.anim.fade_enter
+                    popExit = when {
+                        !slide -> R.anim.fade_exit
+                        isLeft -> R.anim.panel_exit_right
+                        else -> R.anim.panel_exit_left
+                    }
+                }
+            },
+        )
     }
 
     private fun openSwipeLeftApp() {

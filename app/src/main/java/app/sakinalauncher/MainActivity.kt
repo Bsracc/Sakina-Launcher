@@ -3,7 +3,9 @@ package app.sakinalauncher
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.Dialog
 import android.app.WallpaperManager
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -18,7 +20,9 @@ import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
@@ -31,9 +35,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import app.sakinalauncher.data.Constants
+import app.sakinalauncher.data.NotePanelMode
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.databinding.ActivityMainBinding
+import app.sakinalauncher.helper.messageDialog
 import app.sakinalauncher.helper.AppDialog
+import app.sakinalauncher.helper.MindfulLaunchHelper
 import app.sakinalauncher.helper.getColorFromAttr
 import app.sakinalauncher.helper.getScreenDimensions
 import app.sakinalauncher.helper.hasBeenDays
@@ -67,6 +74,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private var timerJob: Job? = null
     private var wallpaperLoadJob: Job? = null
+    private var mindfulCountdown: Dialog? = null
+    private var messageDialog: Dialog? = null
+    private var launcherRequestedAt = 0L
 
     /** Cached default-launcher answer — see [isDefaultLauncherCached]. */
     private var cachedIsDefault: Boolean? = null
@@ -83,9 +93,8 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * When true, [onStop]/[onUserLeaveHint] must not pop the nav stack back to home.
-     * Productive widget pick/bind/configure start another activity; without this the
-     * NotePanelFragment is destroyed before the activity result can be handled, so
-     * widgets bind at the system level but never appear in the Productive store.
+     * Screens do not set this themselves: they open other activities through
+     * [app.sakinalauncher.ui.registerForResultKeepingScreen], which does.
      */
     var suppressHomeOnBackground: Boolean = false
 
@@ -127,8 +136,6 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         // if you want other system/activity level handling
                     }
-                } else {
-                    binding.messageLayout.visibility = View.GONE
                 }
             }
         }
@@ -142,7 +149,6 @@ class MainActivity : AppCompatActivity() {
             viewModel.resetLauncherLiveData.call()
         }
 
-        initClickListeners()
         initObservers(viewModel)
         viewModel.getAppList()
         setupOrientation()
@@ -190,7 +196,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         isResumed = false
-        if (!suppressHomeOnBackground) backToHomeScreen()
+        // An app must not open by itself after the user has moved on.
+        mindfulCountdown?.dismiss()
+        // A new theme, font, text size or language restarts the activity: the user has not left.
+        if (!suppressHomeOnBackground && !isChangingConfigurations) backToHomeScreen()
         super.onStop()
     }
 
@@ -203,6 +212,8 @@ class MainActivity : AppCompatActivity() {
         val alreadyHome = navController.currentDestination?.id == R.id.mainFragment
         // Home/recents button should still return home even during widget flow.
         suppressHomeOnBackground = false
+        // Pressing Home while already on Home does not reach onStop.
+        mindfulCountdown?.dismiss()
         backToHomeScreen()
         if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
             viewModel.showRecentApps.call()
@@ -242,42 +253,40 @@ class MainActivity : AppCompatActivity() {
     private fun isNightConfig(config: Configuration): Boolean =
         config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    private fun initClickListeners() {
-        binding.ivClose.setOnClickListener {
-            binding.messageLayout.visibility = View.GONE
-        }
-    }
-
     private fun initObservers(viewModel: MainViewModel) {
-        viewModel.launcherResetFailed.observe(this) {
-            openLauncherChooser(it)
-        }
         viewModel.resetLauncherLiveData.observe(this) {
             if (isDefaultLauncher() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
                 resetLauncherViaFakeActivity()
-            else
+            else {
+                launcherRequestedAt = SystemClock.elapsedRealtime()
                 showLauncherSelector(Constants.REQUEST_CODE_LAUNCHER_SELECTOR)
+            }
         }
         viewModel.checkForMessages.observe(this) {
             checkForMessages()
         }
+        // Not in a fragment: apps open from several screens, and the App Drawer closes
+        // before the countdown ends.
+        viewModel.mindfulLaunchEvent.observe(this) { request ->
+            request ?: return@observe
+            mindfulCountdown?.dismiss()
+            mindfulCountdown = MindfulLaunchHelper.startMindfulCountdown(
+                this,
+                prefs,
+                request.appLabel,
+                onLaunch = { viewModel.launchComponent(request.component, request.userHandle) },
+                onCancel = { showToast(getString(R.string.mindful_launch_cancelled)) },
+            )
+        }
         viewModel.screenTimeGoalEvent.observe(this) {
             it?.let { message ->
-                binding.tvTitle.text = getString(R.string.screen_time_goal)
-                binding.tvMessage.text = message
-                binding.tvAction.text = getString(R.string.okay)
-                binding.tvAction.setOnClickListener {
-                    binding.messageLayout.visibility = View.GONE
-                }
-                binding.messageLayout.visibility = View.VISIBLE
+                showMessageDialog(getString(R.string.screen_time_goal), message, R.string.okay) {}
             }
         }
         viewModel.showDialog.observe(this) {
             when (it) {
                 Constants.Dialog.ABOUT -> {
-                    showMessageDialog(R.string.about_title, R.string.about_message, R.string.okay) {
-                        binding.messageLayout.visibility = View.GONE
-                    }
+                    showMessageDialog(R.string.about_title, R.string.about_message, R.string.okay) {}
                 }
 
                 Constants.Dialog.WALLPAPER -> {
@@ -341,15 +350,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showMessageDialog(title: Int, message: Int, action: Int, clickListener: () -> Unit) {
-        binding.tvTitle.text = getString(title)
-        binding.tvMessage.text = getString(message)
-        binding.tvAction.text = getString(action)
-        binding.tvAction.setOnClickListener {
-            clickListener()
-            binding.messageLayout.visibility = View.GONE
-        }
-        binding.messageLayout.visibility = View.VISIBLE
+    private fun showMessageDialog(title: Int, message: Int, action: Int, onAction: () -> Unit) =
+        showMessageDialog(getString(title), getString(message), action, onAction)
+
+    private fun showMessageDialog(title: String, message: String, action: Int, onAction: () -> Unit) {
+        messageDialog?.dismiss()
+        val onlyDismisses = action == R.string.okay || action == R.string.cheers
+        messageDialog = messageDialog(title, message, getString(action), closable = !onlyDismisses, onAction)
+            .also { it.show() }
     }
 
     private fun checkForMessages() {
@@ -440,7 +448,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun backToHomeScreen() {
         if (viewModel.isPrivateSpaceToggling) return
-        binding.messageLayout.visibility = View.GONE
+        messageDialog?.dismiss()
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)
     }
@@ -574,10 +582,11 @@ class MainActivity : AppCompatActivity() {
         return sample
     }
 
-    private fun openLauncherChooser(resetFailed: Boolean) {
-        if (resetFailed) {
-            val intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
-            startActivity(intent)
+    private fun openDefaultAppsSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            showToast(getString(R.string.unable_to_open_app))
         }
     }
 
@@ -601,6 +610,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        messageDialog?.dismiss()
         profileReceiver?.let {
             try {
                 unregisterReceiver(it)
@@ -624,6 +634,10 @@ class MainActivity : AppCompatActivity() {
                     // The default may have just changed; do not serve the stale answer.
                     cachedIsDefault = null
                     resetLauncherViaFakeActivity()
+                } else if (SystemClock.elapsedRealtime() - launcherRequestedAt < ROLE_REFUSED_UNSEEN_MS) {
+                    // After repeated refusals Android stops asking and answers "no" at once,
+                    // so the button would seem dead. Nobody can decline this fast by hand.
+                    openDefaultAppsSettings()
                 }
             }
         }
@@ -650,7 +664,15 @@ class MainActivity : AppCompatActivity() {
         positive.setOnClickListener {
             dialog.dismiss()
             // Navigate to the Note Panel timer so the user can pick the new duration.
-            runCatching { navController.navigate(R.id.notePanelFragment) }
+            runCatching {
+                navController.navigate(
+                    R.id.notePanelFragment,
+                    bundleOf(
+                        Constants.Key.NOTE_PANEL_MODE to NotePanelMode.TIMER.name,
+                        Constants.Key.EDIT_TIMER_DURATION to true,
+                    ),
+                )
+            }
         }
         dialog.show()
     }
@@ -661,5 +683,8 @@ class MainActivity : AppCompatActivity() {
          * next foreground pass after the user changes their default picks up the change.
          */
         const val DEFAULT_LAUNCHER_TTL_MS = 2_000L
+
+        /** A "no" to the default-launcher request within this time never reached the user. */
+        const val ROLE_REFUSED_UNSEEN_MS = 700L
     }
 }

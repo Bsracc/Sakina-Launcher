@@ -1,6 +1,7 @@
 package app.sakinalauncher.helper
 
 import android.content.Context
+import android.os.Build
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.helper.usageStats.EventLogWrapper
 import java.util.Calendar
@@ -16,7 +17,7 @@ object ScreenTimeGoal {
 
     /** Today's elapsed foreground time in milliseconds, or null when usage stats are unavailable. */
     fun getTodaysUsageMillis(context: Context): Long? {
-        if (context.appUsagePermissionGranted().not()) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || context.appUsagePermissionGranted().not()) return null
         return try {
             val eventLogWrapper = EventLogWrapper(context)
             val calendar = Calendar.getInstance().apply {

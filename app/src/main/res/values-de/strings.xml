@@ -62,7 +62,6 @@
     <string name="hide">Verstecken</string>
     <string name="status_bar">Zeige Statusleiste</string>
     <string name="rename">Umbenennen</string>
-    <string name="show_date_time">Datum und Uhrzeit anzeigen</string>
     <string name="appearance">Aussehen</string>
     <string name="gestures">Gesten</string>
     <string name="theme_mode">Stil</string>
@@ -87,7 +86,6 @@
     <string name="copy">Kopieren</string>
     <string name="close">Schließen</string>
     <string name="date">Datum</string>
-    <string name="date_only">Nur Datum</string>
     <string name="bottom_on">Unten: Ein</string>
     <string name="bottom_off">Unten: Aus</string>
     <string name="please_set_sakina_as_default_first">Bitte legen Sie zunächst Sakinah Launcher als Ihren Standard-Launcher fest</string>

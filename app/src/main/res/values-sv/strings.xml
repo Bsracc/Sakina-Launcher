@@ -32,7 +32,6 @@
     <string name="hide">Dölj</string>
     <string name="status_bar">Statusfält överst</string>
     <string name="rename">Byt namn</string>
-    <string name="show_date_time">Visa datum och tid</string>
     <string name="appearance">Utseende</string>
     <string name="gestures">Gester</string>
     <string name="theme_mode">Tema</string>
@@ -57,7 +56,6 @@
     <string name="copy">Kopiera</string>
     <string name="close">Stäng</string>
     <string name="date">Datum</string>
-    <string name="date_only">Endast datum</string>
     <string name="bottom_on">Botten: På</string>
     <string name="bottom_off">Botten: Av</string>
     <string name="please_set_sakina_as_default_first">Vänligen ange Sakinah Launcher som förvald först</string>

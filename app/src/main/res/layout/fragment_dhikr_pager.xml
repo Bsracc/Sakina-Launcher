@@ -9,7 +9,7 @@
     android:fillViewport="true"
     android:overScrollMode="never"
     android:paddingHorizontal="20dp"
-    android:paddingTop="32dp"
+    android:paddingTop="@dimen/screen_header_top"
     android:paddingBottom="28dp"
     android:scrollbars="none">
 
@@ -29,26 +29,11 @@
 
             <ImageView
                 android:id="@+id/btnBack"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="12dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:contentDescription="@string/nav_back"
-                android:focusable="true"
-                android:padding="12dp"
-                android:src="@drawable/ic_chevron_left" />
+                style="@style/ScreenBack" />
 
             <TextView
                 android:id="@+id/title"
-                style="@style/TextLarge"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="@font/poppins_semibold"
-                android:letterSpacing="0.01"
-                android:maxLines="1"
-                android:textSize="21sp"
+                style="@style/ScreenTitle"
                 tools:text="Morning dhikr" />
 
             <TextView
@@ -80,12 +65,13 @@
                 android:id="@+id/tabMorning"
                 style="@style/TextSmallBold"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:maxLines="1"
+                android:maxLines="2"
+                android:minHeight="48dp"
                 android:paddingHorizontal="6dp"
                 android:textColor="?attr/primaryColor"
                 android:textSize="12sp"
@@ -95,12 +81,13 @@
                 android:id="@+id/tabEvening"
                 style="@style/TextSmallBold"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:maxLines="1"
+                android:maxLines="2"
+                android:minHeight="48dp"
                 android:paddingHorizontal="6dp"
                 android:textColor="?attr/primaryColor"
                 android:textSize="12sp"
@@ -110,12 +97,13 @@
                 android:id="@+id/tabAfterPrayer"
                 style="@style/TextSmallBold"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:maxLines="1"
+                android:maxLines="2"
+                android:minHeight="48dp"
                 android:paddingHorizontal="6dp"
                 android:textColor="?attr/primaryColor"
                 android:textSize="12sp"
@@ -164,7 +152,7 @@
                 android:shadowDy="0"
                 android:shadowRadius="0"
                 android:textColor="?attr/primaryColor"
-                android:textSize="11sp"
+                android:textSize="13sp"
                 tools:text="Read 3 times" />
 
             <!-- Arabic: natural size inside scrollable card (autoSize needs fixed height). -->
@@ -191,17 +179,12 @@
 
             <!-- Transliteration -->
             <TextView
-                style="@style/TextSmallBold"
+                style="@style/TextSectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="start"
                 android:layout_marginTop="10dp"
-                android:alpha="0.5"
-                android:letterSpacing="0.18"
-                android:text="@string/dhikr_section_translit"
-                android:textAllCaps="true"
-                android:textColor="?attr/primaryColor"
-                android:textSize="10sp" />
+                android:text="@string/dhikr_section_translit" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/latin"
@@ -216,17 +199,12 @@
 
             <!-- Meaning -->
             <TextView
-                style="@style/TextSmallBold"
+                style="@style/TextSectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="start"
                 android:layout_marginTop="10dp"
-                android:alpha="0.5"
-                android:letterSpacing="0.18"
-                android:text="@string/dhikr_section_meaning"
-                android:textAllCaps="true"
-                android:textColor="?attr/primaryColor"
-                android:textSize="10sp" />
+                android:text="@string/dhikr_section_meaning" />
 
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/meaning"
@@ -234,8 +212,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:alpha="0.85"
                 android:lineSpacingExtra="2dp"
+                android:textColor="?attr/primaryColor"
                 android:textSize="14sp"
                 tools:text="With the name of Allah..." />
 
@@ -298,12 +276,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="7dp"
-                    android:alpha="0.6"
-                    android:letterSpacing="0.14"
                     android:text="@string/dhikr_tap_to_count"
-                    android:textAllCaps="true"
                     android:textColor="?attr/primaryColor"
-                    android:textSize="10sp" />
+                    android:textSize="12sp" />
 
             </LinearLayout>
 

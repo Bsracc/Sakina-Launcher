@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Selectable row: glass card body with a ripple on top. -->
+<!-- A choice in a dialog list: no box of its own, only the touch ripple. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="?attr/glassHairline">
-    <item>
+    <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
-            <solid android:color="?attr/glassRaised" />
+            <solid android:color="@android:color/white" />
             <corners android:radius="14dp" />
-            <stroke
-                android:width="1dp"
-                android:color="?attr/glassHairline" />
         </shape>
     </item>
 </ripple>

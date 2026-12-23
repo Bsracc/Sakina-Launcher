@@ -2,13 +2,16 @@
   Long-press chrome for one app-drawer row. Inflated on demand from the ViewStub in
   adapter_app_drawer.xml so the 6 views here are not created for every row the drawer
   scrolls past. Layout params come from the stub.
+
+  Items share the space left over after their labels, so a long one ("Sembunyikan") is
+  not cut off while a short one has room to spare.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/appHideLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/primaryShadeDarkColor"
+    android:background="@drawable/bg_glass_inset"
     android:clickable="true"
     android:focusable="true"
     android:gravity="end|center_vertical">
@@ -16,14 +19,14 @@
     <TextView
         android:id="@+id/appDelete"
         style="@style/TextSmall"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:drawablePadding="2dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:paddingHorizontal="8dp"
+        android:paddingHorizontal="4dp"
         android:text="@string/delete"
         android:textSize="12sp"
         app:drawableTopCompat="@drawable/ic_delete" />
@@ -31,14 +34,14 @@
     <TextView
         android:id="@+id/appRename"
         style="@style/TextSmall"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:drawablePadding="2dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:paddingHorizontal="8dp"
+        android:paddingHorizontal="4dp"
         android:text="@string/rename"
         android:textSize="12sp"
         app:drawableTopCompat="@drawable/ic_rename" />
@@ -46,29 +49,30 @@
     <TextView
         android:id="@+id/appMindful"
         style="@style/TextSmall"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:drawablePadding="2dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:paddingHorizontal="8dp"
-        android:text="@string/mindful_launch_opt_in"
+        android:paddingHorizontal="4dp"
+        android:contentDescription="@string/mindful_launch_opt_in"
+        android:text="@string/pause"
         android:textSize="12sp"
-        app:drawableTopCompat="@drawable/ic_hide" />
+        app:drawableTopCompat="@drawable/ic_pause" />
 
     <TextView
         android:id="@+id/appHide"
         style="@style/TextSmall"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:drawablePadding="2dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:paddingHorizontal="8dp"
+        android:paddingHorizontal="4dp"
         android:text="@string/hide"
         android:textSize="12sp"
         app:drawableTopCompat="@drawable/ic_hide" />
@@ -76,14 +80,14 @@
     <TextView
         android:id="@+id/appInfo"
         style="@style/TextSmall"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:drawablePadding="2dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:paddingHorizontal="8dp"
+        android:paddingHorizontal="4dp"
         android:text="@string/info"
         android:textSize="12sp"
         app:drawableTopCompat="@drawable/ic_info" />
@@ -91,16 +95,17 @@
     <TextView
         android:id="@+id/appMenuClose"
         style="@style/TextSmall"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:drawablePadding="2dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:paddingHorizontal="8dp"
+        android:paddingHorizontal="4dp"
         android:text="@string/close"
         android:textSize="12sp"
+        app:drawableTint="?attr/primaryColor"
         app:drawableTopCompat="@drawable/ic_close" />
 
 </LinearLayout>

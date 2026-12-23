@@ -57,7 +57,6 @@
     <string name="hide">Hide</string>
     <string name="status_bar">Status bar on top</string>
     <string name="rename">Rename</string>
-    <string name="show_date_time">Show date time</string>
     <string name="appearance">Appearance</string>
     <string name="font">Font</string>
     <string name="font_system_default">System default</string>
@@ -99,11 +98,10 @@
     <string name="copy">Copy</string>
     <string name="close">Close</string>
     <string name="date">Date</string>
-    <string name="date_only">Date only</string>
     <string name="bottom_on">Bottom: On</string>
     <string name="bottom_off">Bottom: Off</string>
     <string name="please_set_sakina_as_default_first">Please set Sakinah Launcher as default first</string>
-    <string name="hidden_apps_message">Note: Tap on \'Sakinah Launcher\' at the top of this Settings page to find your hidden apps.\n\nMore details available in our About page.</string>
+    <string name="hidden_apps_message">Your hidden apps are in Settings, under Home screen.</string>
     <string name="swipe_down_for">Swipe down for</string>
     <string name="search">Search</string>
     <string name="notifications">Notifications</string>
@@ -192,11 +190,6 @@
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="note_last_format">Last: %s</string>
-    <string name="productive_panel_size">Panel size</string>
-    <string name="productive_panel_compact">Compact</string>
-    <string name="productive_panel_comfortable">Comfortable</string>
-    <string name="productive_panel_full">Full</string>
-    <string name="productive_widgets">Widgets</string>
     <string name="productive_widget_notes">Notes</string>
     <string name="productive_widget_todo">Todo</string>
     <string name="productive_widget_timer">Timer</string>
@@ -209,6 +202,7 @@
     <string name="remove">Remove</string>
     <string name="widget_removed">Widget removed</string>
     <string name="widget_add_failed">Could not add widget</string>
+    <string name="widget_pinned">Widget added to the Productive panel</string>
     <string name="widget_bind_denied">Permission to bind widget was denied</string>
     <string name="long_press_to_remove_widget">Long-press a widget to resize or remove</string>
     <string name="resize_widget">Resize widget</string>
@@ -219,7 +213,6 @@
     <string name="dialog_width_80">Medium</string>
     <string name="dialog_width_90">Wide</string>
     <string name="dialog_width_100">Full</string>
-    <string name="widgets_not_supported">Home screen widgets are not supported yet</string>
     <string name="pin_shortcuts_not_supported">Pin shortcuts are not supported</string>
     <string name="shortcut_pinned">Shortcut pinned</string>
     <string name="shortcut_pin_failed">Failed to pin shortcut</string>
@@ -254,7 +247,10 @@
     <string name="dzikir_petang">Evening dhikr</string>
     <string name="dzikir_section_title">Dzikir</string>
     <string name="dhikr_counter" formatted="false">%1$d / %2$d</string>
-    <string name="dhikr_repetition" formatted="false">Read %1$d times</string>
+    <plurals name="dhikr_repetition">
+        <item quantity="one">Read once</item>
+        <item quantity="other">Read %1$d times</item>
+    </plurals>
     <string name="dhikr_position" formatted="false">%1$d of %2$d</string>
     <string name="dhikr_tap_to_count">Tap to count</string>
     <string name="dhikr_section_translit">Transliteration</string>
@@ -297,10 +293,10 @@
     <string name="screen_time_goal_off">Off</string>
     <string name="screen_time_goal_set">Set goal</string>
     <string name="screen_time_goal_progress">Goal progress: %1$s of %2$s</string>
-    <string name="screen_time_goal_reached_title">Daily screen-time goal reached</string>
-    <string name="screen_time_goal_reached_text">You\'ve used %1$s today, %2$s of your goal. Time for a break?</string>
-    <string name="screen_time_goal_missed_title">Daily screen-time goal missed</string>
-    <string name="screen_time_goal_missed_text">You did not reach your %1$s goal today. Tomorrow is a new day.</string>
+    <string name="screen_time_goal_reached_title">Daily screen-time limit reached</string>
+    <string name="screen_time_goal_reached_text">You\'ve used %1$s today. Your daily limit is %2$s. Time for a break?</string>
+    <string name="screen_time_goal_missed_title">Within your screen-time goal</string>
+    <string name="screen_time_goal_missed_text">You stayed under your %1$s limit today. Well done.</string>
     <string name="screen_time_goal_channel">Screen-time goal</string>
 
     <!-- C2: Export / import configuration -->
@@ -310,7 +306,49 @@
     <string name="export_config_done">Settings exported</string>
     <string name="import_config_done">Settings imported</string>
     <string name="import_config_invalid">That file is not a valid Sakinah Launcher backup</string>
+    <string name="export_config_failed">Could not export settings</string>
+    <string name="import_config_no_picker">Could not open the file picker</string>
     <string name="import_config_confirm_title">Import settings?</string>
     <string name="import_config_confirm_message">This replaces your current settings, notes and to-dos with the contents of the backup file.</string>
     <string name="import_config_confirm_import">Import</string>
+
+    <!-- App groups -->
+    <string name="app_groups">App groups</string>
+    <string name="app_group_new">New group</string>
+    <string name="app_group_name_hint">Group name</string>
+    <string name="app_group_name_empty">Give the group a name</string>
+    <string name="app_group_choose_at_least_one">Choose at least one app</string>
+    <string name="app_group_edit_apps">Edit apps</string>
+    <string name="app_group_rename">Rename group</string>
+    <string name="app_group_delete">Delete group</string>
+    <string name="app_group_delete_message">The apps stay installed. Only the group is removed.</string>
+    <string name="app_group_no_apps">None of this group\'s apps are installed</string>
+    <string name="app_group_load_failed">Could not load your apps</string>
+    <string name="app_group_not_selected_desc">Not in this group</string>
+    <string name="app_group_selected_desc">In this group</string>
+    <plurals name="app_group_app_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="settings">Settings</string>
+    <string name="general">General</string>
+    <string name="app_info">App info</string>
+    <string name="clock">Clock</string>
+    <string name="home_next_prayer" formatted="false">%1$s in %2$s</string>
+    <string name="hijri_date">Hijri date</string>
+    <string name="hijri_date_format" formatted="false">%1$d %2$s %3$d</string>
+    <string-array name="hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabi al-Awwal</item>
+        <item>Rabi al-Thani</item>
+        <item>Jumada al-Ula</item>
+        <item>Jumada al-Akhirah</item>
+        <item>Rajab</item>
+        <item>Shaban</item>
+        <item>Ramadan</item>
+        <item>Shawwal</item>
+        <item>Dhul Qadah</item>
+        <item>Dhul Hijjah</item>
+    </string-array>
 </resources>

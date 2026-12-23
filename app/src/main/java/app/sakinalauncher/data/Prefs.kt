@@ -18,6 +18,7 @@ class Prefs(context: Context) {
     private val USER_STATE = "USER_STATE"
     private val LOCK_MODE = "LOCK_MODE"
     private val HOME_APPS_NUM = "HOME_APPS_NUM"
+    private val APP_GROUPS = "APP_GROUPS"
     private val AUTO_SHOW_KEYBOARD = "AUTO_SHOW_KEYBOARD"
     private val KEYBOARD_MESSAGE = "KEYBOARD_MESSAGE"
     private val DAILY_WALLPAPER = "DAILY_WALLPAPER"
@@ -28,6 +29,9 @@ class Prefs(context: Context) {
     private val APP_LABEL_ALIGNMENT = "APP_LABEL_ALIGNMENT"
     private val STATUS_BAR = "STATUS_BAR"
     private val DATE_TIME_VISIBILITY = "DATE_TIME_VISIBILITY"
+    private val SHOW_HIJRI_DATE = "SHOW_HIJRI_DATE"
+    private val HIJRI_DATE_OFFSET = "HIJRI_DATE_OFFSET"
+    private val SHOW_NEXT_PRAYER = "SHOW_NEXT_PRAYER"
     private val SWIPE_LEFT_ENABLED = "SWIPE_LEFT_ENABLED"
     private val SWIPE_RIGHT_ENABLED = "SWIPE_RIGHT_ENABLED"
     private val SWIPE_LEFT_TARGET = "SWIPE_LEFT_TARGET"
@@ -60,7 +64,6 @@ class Prefs(context: Context) {
     private val SHOWN_ON_DAY_OF_YEAR = "SHOWN_ON_DAY_OF_YEAR"
     private val HOME_BUTTON_SHOW_RECENTS = "HOME_BUTTON_SHOW_RECENTS"
     private val FONT_FAMILY = "FONT_FAMILY"
-    private val PRODUCTIVE_PANEL_SIZE = "PRODUCTIVE_PANEL_SIZE"
     private val PRODUCTIVE_WIDGET_NOTES = "PRODUCTIVE_WIDGET_NOTES"
     private val PRODUCTIVE_WIDGET_TODO = "PRODUCTIVE_WIDGET_TODO"
     private val PRODUCTIVE_WIDGET_TIMER = "PRODUCTIVE_WIDGET_TIMER"
@@ -183,6 +186,8 @@ class Prefs(context: Context) {
             }
         }
 
+    // A new float key must also be added to ConfigBackup.FLOAT_KEYS, or a backup
+    // import can store it as an Int and getFloat will throw.
     private fun floatPref(key: String, default: Float) =
         object : ReadWriteProperty<Prefs, Float> {
             override fun getValue(thisRef: Prefs, property: KProperty<*>) = prefs.getFloat(key, default)
@@ -227,6 +232,19 @@ class Prefs(context: Context) {
     var appLabelAlignment: Int by intPref(APP_LABEL_ALIGNMENT, Gravity.START)
     var showStatusBar: Boolean by boolPref(STATUS_BAR, false)
     var dateTimeVisibility: Int by intPref(DATE_TIME_VISIBILITY, Constants.DateTime.ON)
+
+    /** On by default, except for someone who had already cleared the date and time from Home. */
+    var showHijriDate: Boolean
+        get() = prefs.getBoolean(SHOW_HIJRI_DATE, dateTimeVisibility != Constants.DateTime.OFF)
+        set(value) = prefs.edit { putBoolean(SHOW_HIJRI_DATE, value) }
+
+    /** Days added to the calculated Hijri date, for places that start the month on another day. */
+    var hijriDateOffset: Int by intPref(HIJRI_DATE_OFFSET, 0)
+
+    /** Same default as [showHijriDate]. */
+    var showNextPrayer: Boolean
+        get() = prefs.getBoolean(SHOW_NEXT_PRAYER, dateTimeVisibility != Constants.DateTime.OFF)
+        set(value) = prefs.edit { putBoolean(SHOW_NEXT_PRAYER, value) }
     var swipeLeftEnabled: Boolean by boolPref(SWIPE_LEFT_ENABLED, true)
     var swipeRightEnabled: Boolean by boolPref(SWIPE_RIGHT_ENABLED, true)
 
@@ -319,17 +337,6 @@ class Prefs(context: Context) {
     var homeButtonShowRecents: Boolean by boolPref(HOME_BUTTON_SHOW_RECENTS, false)
     var fontFamily: Int by intPref(FONT_FAMILY, Constants.FontFamily.POPPINS)
 
-    /** [Constants.ProductivePanelSize] — compact / comfortable / full. */
-    var productivePanelSize: Int
-        get() = prefs.getInt(PRODUCTIVE_PANEL_SIZE, Constants.ProductivePanelSize.COMFORTABLE)
-            .coerceIn(Constants.ProductivePanelSize.COMPACT, Constants.ProductivePanelSize.FULL)
-        set(value) = prefs.edit {
-            putInt(
-                PRODUCTIVE_PANEL_SIZE,
-                value.coerceIn(Constants.ProductivePanelSize.COMPACT, Constants.ProductivePanelSize.FULL),
-            )
-        }
-
     /** Which Productive modules are enabled. At least one stays enabled (enforced in UI). */
     var productiveWidgetNotes: Boolean by boolPref(PRODUCTIVE_WIDGET_NOTES, true)
     var productiveWidgetTodo: Boolean by boolPref(PRODUCTIVE_WIDGET_TODO, true)
@@ -388,6 +395,9 @@ class Prefs(context: Context) {
     var hiddenApps: MutableSet<String>
         get() = prefs.getStringSet(HIDDEN_APPS, emptySet()).orEmpty().toMutableSet()
         set(value) = prefs.edit { putStringSet(HIDDEN_APPS, value.toSet()).apply() }
+
+    /** App groups as JSON. Read and write them through [AppGroupStore]. */
+    var appGroupsJson: String by stringPref(APP_GROUPS, "")
 
     var hiddenAppsUpdated: Boolean by boolPref(HIDDEN_APPS_UPDATED, false)
     var toShowHintCounter: Int by intPref(SHOW_HINT_COUNTER, 1)
@@ -499,6 +509,23 @@ class Prefs(context: Context) {
         9 -> appName9
         10 -> appName10
         else -> ""
+    }
+
+    fun setAppName(location: Int, name: String) {
+        if (location in Constants.HOME_SLOTS) prefs.edit { putString("APP_NAME_$location", name) }
+    }
+
+    /** Points a Home slot at an app group, or empties it when both values are blank. */
+    fun setHomeSlot(location: Int, name: String, packageName: String) {
+        if (location !in Constants.HOME_SLOTS) return
+        prefs.edit {
+            putString("APP_NAME_$location", name)
+            putString("APP_PACKAGE_$location", packageName)
+            putString("APP_USER_$location", "")
+            putString("APP_ACTIVITY_CLASS_NAME_$location", "")
+            putBoolean("IS_SHORTCUT_$location", false)
+            putString("SHORTCUT_ID_$location", "")
+        }
     }
 
     fun getAppPackage(location: Int): String = when (location) {

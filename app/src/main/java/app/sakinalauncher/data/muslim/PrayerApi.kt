@@ -22,13 +22,13 @@ interface PrayerApi {
         @Query("tz") timeZoneId: String,
     ): PrayerScheduleResponse
 
-    @GET("sholat/jadwal/{cityId}/{year}/{month}")
+    /** @param yearMonth "2026-12"; the API answers 404 to "2026/12". */
+    @GET("sholat/jadwal/{cityId}/{yearMonth}")
     suspend fun getMonthlyKemenagSchedule(
         @Path("cityId") cityId: String,
-        @Path("year") year: Int,
-        @Path("month") month: Int,
+        @Path("yearMonth") yearMonth: String,
         @Query("tz") timeZoneId: String,
-    ): PrayerMonthlyResponse
+    ): PrayerScheduleResponse
 }
 
 interface AladhanApi {
@@ -97,6 +97,7 @@ data class PrayerScheduleResponse(
     val data: PrayerScheduleDataDto?,
 )
 
+/** @property schedules keyed by date, "2026-12-01", for a single day and for a month alike. */
 data class PrayerScheduleDataDto(
     val id: String?,
     @SerializedName("kabko")
@@ -115,23 +116,6 @@ data class PrayerTimesDto(
     val ashar: String?,
     val maghrib: String?,
     val isya: String?,
-    val date: String?,
-)
-
-data class PrayerMonthlyResponse(
-    val status: Boolean,
-    val message: String?,
-    val data: PrayerMonthlyDataDto?,
-)
-
-data class PrayerMonthlyDataDto(
-    val id: String?,
-    @SerializedName("kabko")
-    val city: String?,
-    @SerializedName("prov")
-    val province: String?,
-    @SerializedName("jadwal")
-    val schedules: List<PrayerTimesDto>?,
 )
 
 data class AladhanTimingsResponse(

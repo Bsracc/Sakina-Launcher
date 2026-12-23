@@ -72,6 +72,54 @@ class PrayerRelocationTest {
         assertEquals(store.activeCacheKey, store.savedCacheKeys.single())
     }
 
+    /** What the phone reports offline, or without a geocoder: a coordinate and no name. */
+    private suspend fun PrayerTimeRepository.adoptUnnamed(latitude: Double, longitude: Double, zone: String) =
+        adoptDetectedLocation("", "", latitude, longitude, zone)
+
+    @Test
+    fun aCoordinateWithoutANameFindsTheNearestIndonesianCity() = runBlocking {
+        val store = MemoryStore().apply { cityLabel = "KOTA JAKARTA" }
+
+        // Asia/Bangkok has the same clock, so a phone in Bandung can well be set to it.
+        repository(store).adoptUnnamed(-6.9147, 107.6098, "Asia/Bangkok")
+
+        assertEquals(PrayerProvider.KEMENAG, store.provider)
+        assertEquals("KOTA BANDUNG", store.cityLabel)
+    }
+
+    @Test
+    fun losingTheNameNearTheChosenCityKeepsThatCity() = runBlocking {
+        // Bandung's own regency is a different place a few kilometres away.
+        val store = MemoryStore().apply { cityId = "1219"; cityLabel = "KOTA BANDUNG"; cityQuery = "KOTA BANDUNG" }
+
+        repository(store).adoptUnnamed(-7.0, 107.55, "Asia/Jakarta")
+
+        assertEquals("KOTA BANDUNG", store.cityLabel)
+        assertEquals("1219", store.cityId)
+    }
+
+    @Test
+    fun aCoordinateWithoutANameAbroadIsComputedFromTheCoordinate() = runBlocking {
+        val store = MemoryStore().apply { cityLabel = "KOTA JAKARTA" }
+
+        // Johor Bahru: closer to Batam than most of Riau is, but not in Indonesia.
+        repository(store).adoptUnnamed(1.4927, 103.7414, "Asia/Kuala_Lumpur")
+
+        assertEquals(PrayerProvider.GLOBAL, store.provider)
+        assertEquals("1.49, 103.74", store.globalLocationLabel)
+        assertEquals(1.4927, store.globalLatitude, 0.0)
+    }
+
+    @Test
+    fun aCoordinateFarFromIndonesiaIsNotGivenAnIndonesianCity() = runBlocking {
+        val store = MemoryStore().apply { cityLabel = "KOTA JAKARTA" }
+
+        // Bangkok itself.
+        repository(store).adoptUnnamed(13.7563, 100.5018, "Asia/Bangkok")
+
+        assertEquals(PrayerProvider.GLOBAL, store.provider)
+    }
+
     @Test
     fun detectingTheSameCityDoesNotRewarm() = runBlocking {
         val store = MemoryStore().apply {
@@ -112,10 +160,9 @@ class PrayerRelocationTest {
 
         override suspend fun getMonthlyKemenagSchedule(
             cityId: String,
-            year: Int,
-            month: Int,
+            yearMonth: String,
             timeZoneId: String,
-        ): PrayerMonthlyResponse = error("offline")
+        ): PrayerScheduleResponse = error("offline")
     }
 
     private class DeadAladhanApi : AladhanApi {

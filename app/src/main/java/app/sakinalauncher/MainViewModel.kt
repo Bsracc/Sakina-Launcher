@@ -17,6 +17,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import app.sakinalauncher.data.AppGroupStore
 import app.sakinalauncher.data.AppModel
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.Prefs
@@ -33,6 +34,7 @@ import app.sakinalauncher.helper.hasBeenMinutes
 import app.sakinalauncher.helper.isSakinaDefault
 import app.sakinalauncher.helper.isPackageInstalled
 import app.sakinalauncher.helper.isPrivateSpaceLocked
+import app.sakinalauncher.helper.resolveGroupApps
 import app.sakinalauncher.helper.showToast
 import app.sakinalauncher.helper.usageStats.EventLogWrapper
 import kotlinx.coroutines.Dispatchers
@@ -53,8 +55,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val updateSwipeApps = MutableLiveData<Any>()
     val appList = MutableLiveData<List<AppModel>?>()
     val hiddenApps = MutableLiveData<List<AppModel>?>()
+    val appGroups = MutableLiveData<List<AppModel.Group>>()
     val isSakinaDefault = MutableLiveData<Boolean>()
-    val launcherResetFailed = MutableLiveData<Boolean>()
     val homeAppAlignment = MutableLiveData<Int>()
     val screenTimeValue = MutableLiveData<String>()
     val screenTimeGoalEvent = SingleLiveEvent<String>()
@@ -62,6 +64,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var screenTimeGoalJob: Job? = null
     private var appLoadJob: Job? = null
     private var hiddenAppLoadJob: Job? = null
+    private var appGroupLoadJob: Job? = null
     private var privateSpaceLoadJob: Job? = null
 
     val privateSpaceApps = MutableLiveData<List<AppModel>?>()
@@ -144,6 +147,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun saveHomeApp(appModel: AppModel, position: Int) {
         when (appModel) {
             is AppModel.PrivateSpaceHeader -> return
+            is AppModel.Group -> {
+                val group = AppGroupStore(prefs).getGroup(appModel.groupId) ?: return
+                prefs.setHomeSlot(position, group.name, group.slotReference)
+            }
             is AppModel.App -> {
                 when (position) {
                     1 -> {
@@ -337,7 +344,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun saveSwipeApp(appModel: AppModel, isLeft: Boolean) {
         when (appModel) {
-            is AppModel.PrivateSpaceHeader -> return
+            is AppModel.PrivateSpaceHeader, is AppModel.Group -> return
             is AppModel.App -> {
                 if (isLeft) {
                     if (prefs.swipeLeftTarget == Constants.SwipeTarget.OFF) prefs.swipeLeftTarget = Constants.SwipeTarget.APP
@@ -490,6 +497,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             appList.value = apps
         }
         getPrivateSpaceAppList()
+        getAppGroups()
+    }
+
+    /** Publishes the groups for the App Drawer, counting only apps that can be opened. */
+    fun getAppGroups() {
+        appGroupLoadJob?.cancel()
+        appGroupLoadJob = viewModelScope.launch {
+            appGroups.value = withContext(Dispatchers.IO) {
+                AppGroupStore(prefs).getGroups().map { group ->
+                    AppModel.Group(
+                        groupId = group.id,
+                        appLabel = group.name,
+                        appCount = resolveGroupApps(appContext, prefs, group).size,
+                    )
+                }.sorted()
+            }
+        }
     }
 
     fun getHiddenApps() {

@@ -3,16 +3,24 @@ package app.sakinalauncher
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.TextView
 import androidx.core.view.drawToBitmap
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import app.sakinalauncher.data.AppModel
+import app.sakinalauncher.ui.AppDrawerAdapter
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -147,6 +155,63 @@ class UiRenderTest {
         findText(root, R.id.mindfulCountdown).text = "3"
         findText(root, R.id.mindfulTitle).text = "Instagram"
         save("mindful_dialog", root, 540, 900)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-hdpi")
+    fun renderAppGroupPickerDark() = renderAppGroupPicker("app_group_picker_dark")
+
+    @Test
+    fun renderAppGroupPickerLight() = renderAppGroupPicker("app_group_picker")
+
+    private fun renderAppGroupPicker(name: String) {
+        val a = activity()
+        val root = LayoutInflater.from(a).inflate(R.layout.dialog_group_apps, null)
+        root.setBackgroundColor(Color.rgb(120, 116, 110))
+        findText(root, R.id.dialogTitle).text = "Social"
+        findText(root, R.id.dialogNegative).setText(R.string.close)
+        findText(root, R.id.dialogPositive).setText(R.string.save)
+        val apps = listOf("Instagram" to true, "WhatsApp" to true, "Calendar" to false,
+            "A very long application name that cannot fit on one row" to false, "Maps" to false)
+        root.findViewById<ListView>(R.id.appChoices).adapter =
+            object : ArrayAdapter<Pair<String, Boolean>>(a, 0, apps) {
+                override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                    val row = LayoutInflater.from(a).inflate(R.layout.item_group_app_choice, parent, false)
+                    val (label, checked) = apps[position]
+                    findText(row, R.id.appChoiceLabel).text = label
+                    row.findViewById<View>(R.id.appChoiceCheckBg).isSelected = checked
+                    row.findViewById<View>(R.id.appChoiceCheckGlyph).visibility =
+                        if (checked) View.VISIBLE else View.INVISIBLE
+                    return row
+                }
+            }
+        save(name, root, 540, 1200)
+    }
+
+    @Test
+    fun renderDrawerWithGroupAtLargeText() {
+        RuntimeEnvironment.setFontScale(1.5f)
+        renderDrawerWithGroup("drawer_with_group_large_text")
+    }
+
+    @Test
+    fun renderDrawerWithGroupAtNormalText() = renderDrawerWithGroup("drawer_with_group")
+
+    private fun renderDrawerWithGroup(name: String) {
+        val a = activity()
+        val root = LayoutInflater.from(a).inflate(R.layout.fragment_app_drawer, null)
+        root.setBackgroundColor(Color.rgb(196, 189, 176))
+        root.findViewById<View>(R.id.newGroup).visibility = View.VISIBLE
+        val list = root.findViewById<RecyclerView>(R.id.recyclerView)
+        list.layoutManager = LinearLayoutManager(a)
+        list.adapter = AppDrawerAdapter(1, Gravity.START, {}, {}, {}, {}, { _, _ -> }).apply {
+            setAppList(
+                listOf(AppModel.Group("1", "Social", 4)) + listOf("Calendar", "Camera", "Chrome").map {
+                    AppModel.App(it, null, "com.$it", null, false, android.os.Process.myUserHandle())
+                }
+            )
+        }
+        save(name, root, 540, 1200)
     }
 
     @Test

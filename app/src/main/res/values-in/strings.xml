@@ -35,7 +35,6 @@
     <string name="hide">Sembunyikan</string>
     <string name="status_bar">Tampilkan bilah status</string>
     <string name="rename">Ganti nama</string>
-    <string name="show_date_time">Tampilkan waktu tanggal</string>
     <string name="appearance">Penampilan</string>
     <string name="gestures">Gerakan</string>
     <string name="theme_mode">Mode tema</string>
@@ -59,11 +58,10 @@
     <string name="copy">Salin</string>
     <string name="close">Tutup</string>
     <string name="date">Tanggal</string>
-    <string name="date_only">Tanggal saja</string>
     <string name="bottom_on">Bawah: Nyala</string>
     <string name="bottom_off">Bawah: Mati</string>
     <string name="please_set_sakina_as_default_first">Silakan atur Sakinah Launcher sebagai peluncur default Anda terlebih dahulu</string>
-    <string name="hidden_apps_message">Catatan: Ketuk \'Sakinah Launcher\' di bagian atas halaman Pengaturan ini untuk menemukan aplikasi tersembunyi Anda.\n\nRincian lebih lanjut tersedia di halaman Tentang kami di bawah ini.</string>
+    <string name="hidden_apps_message">Aplikasi tersembunyi ada di Pengaturan, bagian Layar beranda.</string>
     <string name="swipe_down_for">Geser ke bawah untuk</string>
     <string name="search">Cari</string>
     <string name="notifications">Notifikasi</string>
@@ -90,8 +88,8 @@
     <string name="sakina_is_not_default_launcher">Sakinah Launcher bukan peluncur default.\nPembaruan wallpaper harian mungkin gagal.</string>
     <string name="no_hidden_apps">Aplikasi tersembunyi tidak ada</string>
     <string name="hidden_apps">Aplikasi tersembunyi</string>
-    <string name="adapter_show">perlihatkan</string>
-    <string name="adapter_hide">sembunyikan</string>
+    <string name="adapter_show">Perlihatkan</string>
+    <string name="adapter_hide">Sembunyikan</string>
     <string name="are_you_using_your_phone_or_is_your_phone_using_you">Apakah Anda menggunakan ponsel Anda, atau ponsel Anda menggunakan Anda?</string>
     <string name="about_sakina">Tentang Sakinah Launcher</string>
     <string name="screen_time">Waktu layar</string>
@@ -149,11 +147,6 @@
     <string name="yesterday">Kemarin</string>
     <string name="note_last_format">Terakhir: %s</string>
     <string name="note_done">Selesai</string>
-    <string name="productive_panel_size">Ukuran panel</string>
-    <string name="productive_panel_compact">Ringkas</string>
-    <string name="productive_panel_comfortable">Nyaman</string>
-    <string name="productive_panel_full">Penuh</string>
-    <string name="productive_widgets">Widget</string>
     <string name="productive_widget_notes">Catatan</string>
     <string name="productive_widget_todo">Tugas</string>
     <string name="productive_widget_timer">Timer</string>
@@ -166,6 +159,7 @@
     <string name="remove">Hapus</string>
     <string name="widget_removed">Widget dihapus</string>
     <string name="widget_add_failed">Gagal menambah widget</string>
+    <string name="widget_pinned">Widget ditambahkan ke panel Produktif</string>
     <string name="widget_bind_denied">Izin mengikat widget ditolak</string>
     <string name="long_press_to_remove_widget">Tekan lama widget untuk ubah ukuran atau hapus</string>
     <string name="resize_widget">Ubah ukuran widget</string>
@@ -205,7 +199,9 @@
     <string name="dzikir_pagi">Dzikir pagi</string>
     <string name="dzikir_petang">Dzikir petang</string>
     <string name="dhikr_counter" formatted="false">%1$d / %2$d</string>
-    <string name="dhikr_repetition" formatted="false">Baca %1$d kali</string>
+    <plurals name="dhikr_repetition">
+        <item quantity="other">Baca %1$d kali</item>
+    </plurals>
     <string name="dhikr_position" formatted="false">%1$d dari %2$d</string>
     <string name="dhikr_tap_to_count">Ketuk untuk menghitung</string>
     <string name="dhikr_section_translit">Transliterasi</string>
@@ -247,10 +243,10 @@
     <string name="screen_time_goal_off">Mati</string>
     <string name="screen_time_goal_set">Tetapkan target</string>
     <string name="screen_time_goal_progress">Kemajuan target: %1$s dari %2$s</string>
-    <string name="screen_time_goal_reached_title">Target waktu layar harian tercapai</string>
-    <string name="screen_time_goal_reached_text">Anda telah menggunakan %1$s hari ini, %2$s dari target Anda. Saatnya istirahat?</string>
-    <string name="screen_time_goal_missed_title">Target waktu layar harian terlewat</string>
-    <string name="screen_time_goal_missed_text">Anda tidak mencapai target %1$s hari ini. Besok adalah hari baru.</string>
+    <string name="screen_time_goal_reached_title">Batas waktu layar harian tercapai</string>
+    <string name="screen_time_goal_reached_text">Anda telah menggunakan %1$s hari ini. Batas harian Anda %2$s. Saatnya istirahat?</string>
+    <string name="screen_time_goal_missed_title">Waktu layar sesuai target</string>
+    <string name="screen_time_goal_missed_text">Anda tetap di bawah batas %1$s hari ini. Kerja bagus.</string>
     <string name="screen_time_goal_channel">Target waktu layar</string>
 
     <!-- C2: Export / import configuration -->
@@ -260,7 +256,66 @@
     <string name="export_config_done">Pengaturan berhasil diekspor</string>
     <string name="import_config_done">Pengaturan berhasil diimpor</string>
     <string name="import_config_invalid">File tersebut bukan cadangan Sakinah Launcher yang valid</string>
+    <string name="export_config_failed">Tidak dapat mengekspor pengaturan</string>
+    <string name="import_config_no_picker">Tidak dapat membuka pemilih file</string>
     <string name="import_config_confirm_title">Impor pengaturan?</string>
     <string name="import_config_confirm_message">Ini akan mengganti pengaturan, catatan, dan to-do Anda saat ini dengan isi file cadangan.</string>
     <string name="import_config_confirm_import">Impor</string>
+
+    <!-- App groups -->
+    <string name="app_groups">Grup aplikasi</string>
+    <string name="app_group_new">Grup baru</string>
+    <string name="app_group_name_hint">Nama grup</string>
+    <string name="app_group_name_empty">Beri nama grup ini</string>
+    <string name="app_group_choose_at_least_one">Pilih minimal satu aplikasi</string>
+    <string name="app_group_edit_apps">Ubah aplikasi</string>
+    <string name="app_group_rename">Ganti nama grup</string>
+    <string name="app_group_delete">Hapus grup</string>
+    <string name="app_group_delete_message">Aplikasinya tetap terpasang. Hanya grupnya yang dihapus.</string>
+    <string name="app_group_no_apps">Tidak ada aplikasi di grup ini yang terpasang</string>
+    <string name="app_group_load_failed">Tidak dapat memuat aplikasi Anda</string>
+    <string name="app_group_not_selected_desc">Tidak ada di grup ini</string>
+    <string name="app_group_selected_desc">Ada di grup ini</string>
+    <plurals name="app_group_app_count">
+        <item quantity="other">%1$d aplikasi</item>
+    </plurals>
+    <string name="settings">Pengaturan</string>
+    <string name="general">Umum</string>
+    <string name="app_info">Info aplikasi</string>
+    <string name="clock">Jam</string>
+    <string name="home_next_prayer" formatted="false">%1$s %2$s lagi</string>
+    <string name="hijri_date">Tanggal Hijriah</string>
+    <string name="hijri_date_format" formatted="false">%1$d %2$s %3$d H</string>
+    <string-array name="hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabiul Awal</item>
+        <item>Rabiul Akhir</item>
+        <item>Jumadil Awal</item>
+        <item>Jumadil Akhir</item>
+        <item>Rajab</item>
+        <item>Syaban</item>
+        <item>Ramadhan</item>
+        <item>Syawal</item>
+        <item>Dzulqaidah</item>
+        <item>Dzulhijjah</item>
+    </string-array>
+    <string name="solid_background">Latar polos</string>
+    <string name="font">Font</string>
+    <string name="font_system_default">Bawaan sistem</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_monospace">Monospace</string>
+    <string name="theme_automatic">Otomatis</string>
+    <string name="theme_automatic_resolved">Otomatis (%1$s)</string>
+    <string name="thank_you">Terima kasih!</string>
+    <string name="mindful_badge_desc">Peluncuran mindful aktif untuk aplikasi ini</string>
+    <string name="mindful_not_selected_desc">Tidak dipilih untuk peluncuran mindful</string>
+    <string name="about_title">Tentang Sakinah Launcher</string>
+    <string name="about_message">Sakinah Launcher adalah launcher yang tenang dan minimalis dengan Pusat Muslim bawaan: waktu shalat, dzikir pagi &amp; petang, dan penghitung tasbih.\n\nTanya jawab singkat:\n• Buka Pengaturan: tekan lama layar beranda.\n• Kunci layar: ketuk dua kali layar beranda (aktifkan dulu aksesibilitas di Pengaturan).\n• Catatan, Todo &amp; Timer: geser untuk membuka panel Produktif.\n• Sembunyikan aplikasi: tekan lama nama aplikasi di daftar aplikasi.\n\nDibuat untuk fokus, bukan gangguan.</string>
+    <string name="pin_shortcuts_not_supported">Menyematkan pintasan tidak didukung</string>
+    <string name="shortcut_pinned">Pintasan disematkan</string>
+    <string name="shortcut_pin_failed">Gagal menyematkan pintasan</string>
+    <string name="invalid_pin_request">Permintaan sematan tidak valid</string>
+    <string name="dzikir_section_title">Dzikir</string>
+    <string name="dhikr_readings_short">Bacaan</string>
 </resources><!-- Indonesian -->

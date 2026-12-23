@@ -33,7 +33,6 @@
     <string name="hide">Nascondi</string>
     <string name="status_bar">Mostra la barra di stato</string>
     <string name="rename">Rinomina</string>
-    <string name="show_date_time">Mostra data e ora</string>
     <string name="appearance">Aspetto</string>
     <string name="gestures">Gesti</string>
     <string name="theme_mode">Modalità tema</string>
@@ -58,7 +57,6 @@
     <string name="copy">copia</string>
     <string name="close">chiudi</string>
     <string name="date">Data</string>
-    <string name="date_only">Solo data</string>
     <string name="bottom_on">In basso: acceso</string>
     <string name="bottom_off">In basso: spento</string>
     <string name="please_set_sakina_as_default_first">Imposta Sakinah Launcher come launcher predefinito</string>

@@ -26,8 +26,7 @@
         android:inputType="textCapWords"
         android:maxLength="30"
         android:maxLines="1"
-        android:paddingVertical="@dimen/app_padding_vertical"
-        android:textColorHint="?attr/primaryColorTrans50" />
+        android:paddingVertical="@dimen/app_padding_vertical" />
 
     <TextView
         android:id="@+id/tvSaveRename"

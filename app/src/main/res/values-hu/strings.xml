@@ -32,7 +32,6 @@
     <string name="hide">Elrejtés</string>
     <string name="status_bar">Állapotsor megjelenítése fent</string>
     <string name="rename">Átnevezés</string>
-    <string name="show_date_time">Dátum és idő megjelenítése</string>
     <string name="appearance">Megjelenés</string>
     <string name="gestures">Mozdulatok</string>
     <string name="theme_mode">Téma mód</string>
@@ -59,7 +58,6 @@
     <string name="copy">Másolás</string>
     <string name="close">Bezárás</string>
     <string name="date">Dátum</string>
-    <string name="date_only">Csak dátum</string>
     <string name="bottom_on">Alsó: Be</string>
     <string name="bottom_off">Alsó: Ki</string>
     <string name="please_set_sakina_as_default_first">Kérjük, állítsa be az Sakinah Launcher-t alapértelmezett indítóként</string>

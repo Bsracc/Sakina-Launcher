@@ -31,7 +31,6 @@
     <string name="hide">הסתרה</string>
     <string name="status_bar">הצגת שורת המצב</string>
     <string name="rename">שינוי שם</string>
-    <string name="show_date_time">Show date time</string>
     <string name="appearance">מראה</string>
     <string name="gestures">מחוות</string>
     <string name="theme_mode">ערכת נושא</string>
@@ -51,7 +50,6 @@
     <string name="copy">העתקה</string>
     <string name="close">סגירה</string>
     <string name="date">תאריך</string>
-    <string name="date_only">תאריך בלבד</string>
     <string name="bottom_on">הצגה למטה: מופעל</string>
     <string name="bottom_off">הצגה למטה: כבוי</string>
     <string name="please_set_sakina_as_default_first">ראשית, נא להגדיר את Sakinah Launcher בתור ברירת המחדל למסך בית.</string>

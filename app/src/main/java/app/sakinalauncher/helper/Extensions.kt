@@ -21,6 +21,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.annotation.RequiresApi
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnAttach
 import app.sakinalauncher.BuildConfig
 import app.sakinalauncher.R
 import app.sakinalauncher.data.Constants
@@ -197,21 +198,25 @@ fun Int.dpToPx(): Int {
 fun View.addSystemBarInsetsPadding(
     applyTop: Boolean = true,
     applyBottom: Boolean = true,
+    applySides: Boolean = true,
 ) {
     val initialLeft = paddingLeft
     val initialTop = paddingTop
     val initialRight = paddingRight
     val initialBottom = paddingBottom
-    (this as? android.view.ViewGroup)?.clipToPadding = false
     ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
         v.setPadding(
-            initialLeft + bars.left,
+            initialLeft + if (applySides) bars.left else 0,
             initialTop + if (applyTop) bars.top else 0,
-            initialRight + bars.right,
+            initialRight + if (applySides) bars.right else 0,
             initialBottom + if (applyBottom) bars.bottom else 0,
         )
+        // Button navigation draws over whatever scrolls beneath it; a gesture bar does not.
+        (v as? android.view.ViewGroup)?.clipToPadding =
+            insets.getInsets(WindowInsetsCompat.Type.tappableElement()).bottom > 0
         insets
     }
-    ViewCompat.requestApplyInsets(this)
+    // Asking before the view is attached is ignored, which left some screens unpadded.
+    doOnAttach { ViewCompat.requestApplyInsets(it) }
 }

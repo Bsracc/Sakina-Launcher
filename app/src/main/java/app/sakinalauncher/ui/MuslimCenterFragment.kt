@@ -28,6 +28,7 @@ import app.sakinalauncher.data.muslim.PrayerScheduleResult
 import app.sakinalauncher.data.muslim.PrayerTimeRepository
 import app.sakinalauncher.data.muslim.PrayerTimeStore
 import app.sakinalauncher.databinding.FragmentMuslimCenterBinding
+import app.sakinalauncher.helper.FontHelper
 import app.sakinalauncher.helper.addPressScale
 import app.sakinalauncher.helper.addSystemBarInsetsPadding
 import app.sakinalauncher.helper.applyGlassInk
@@ -103,6 +104,7 @@ class MuslimCenterFragment : Fragment() {
         binding.eveningDhikrCard.addPressScale(0.95f)
         binding.afterPrayerDhikrCard.addPressScale(0.95f)
         startPrayerTicker()
+        FontHelper.applyFont(binding.root, prefs)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -158,6 +160,7 @@ class MuslimCenterFragment : Fragment() {
             latitude = detected.latitude,
             longitude = detected.longitude,
             timeZoneId = detected.timeZoneId,
+            countryCode = detected.countryCode,
         )
     }
 
@@ -171,10 +174,12 @@ class MuslimCenterFragment : Fragment() {
     private fun renderSchedule(schedule: PrayerSchedule, badge: String? = null) {
         currentSchedule = schedule
         val nextPrayer = schedule.nextPrayer()
-        binding.nextPrayerName.text = prayerNameLabel(nextPrayer.name)
+        binding.nextPrayerName.text = requireContext().prayerLabel(nextPrayer.name)
         binding.nextPrayer.text = nextPrayer.time
-        binding.nextPrayerCountdown.text = countdownLabel(nextPrayer.time)
-        binding.location.text = listOf(schedule.city, schedule.province, schedule.dateLabel)
+        binding.nextPrayerCountdown.text = schedule.minutesUntil(nextPrayer)
+            ?.let { getString(R.string.next_prayer_in, requireContext().durationLabel(it)) }
+            ?: getString(R.string.next_prayer)
+        binding.location.text = listOf(schedule.city, schedule.province, schedule.dayLabel(resources.configuration.locales[0]))
             .filter { it.isNotBlank() }
             .joinToString(" - ")
         renderPrayerChips(schedule, nextPrayer.name)
@@ -196,7 +201,7 @@ class MuslimCenterFragment : Fragment() {
     private fun renderPrayerChips(schedule: PrayerSchedule, activeName: PrayerName) {
         prayerChipViews().forEach { (name, chip) ->
             val prayerTime = schedule.times.firstOrNull { it.name == name }
-            chip.name.text = prayerNameLabel(name)
+            chip.name.text = requireContext().prayerLabel(name)
             chip.time.text = prayerTime?.time ?: "--:--"
             styleChip(chip, active = name == activeName)
         }
@@ -204,7 +209,7 @@ class MuslimCenterFragment : Fragment() {
 
     private fun clearPrayerChips() {
         prayerChipViews().forEach { (name, chip) ->
-            chip.name.text = prayerNameLabel(name)
+            chip.name.text = requireContext().prayerLabel(name)
             chip.time.text = "--:--"
             styleChip(chip, active = false)
             chip.row.alpha = 0.55f
@@ -217,7 +222,7 @@ class MuslimCenterFragment : Fragment() {
      */
     private fun styleChip(chip: PrayerChip, active: Boolean) {
         chip.row.setBackgroundResource(
-            if (active) R.drawable.bg_prayer_row_active else R.drawable.bg_prayer_row
+            if (active) R.drawable.bg_segment_thumb else 0
         )
         chip.name.applyGlassInk(active, inactiveAlpha = 0.82f)
         chip.time.applyGlassInk(active, inactiveAlpha = 0.82f)
@@ -248,41 +253,6 @@ class MuslimCenterFragment : Fragment() {
             PrayerName.MAGHRIB to PrayerChip(binding.maghribRow, binding.maghribName, binding.maghribTime),
             PrayerName.ISHA to PrayerChip(binding.isyaRow, binding.isyaName, binding.isyaTime),
         )
-    }
-
-    private fun prayerNameLabel(name: PrayerName): String {
-        return getString(
-            when (name) {
-                PrayerName.FAJR -> R.string.prayer_fajr
-                PrayerName.DHUHR -> R.string.prayer_dhuhr
-                PrayerName.ASR -> R.string.prayer_asr
-                PrayerName.MAGHRIB -> R.string.prayer_maghrib
-                PrayerName.ISHA -> R.string.prayer_isha
-            }
-        )
-    }
-
-    /**
-     * Minutes until [time] ("HH:mm"), rendered as a human countdown. Wraps past
-     * midnight so the label stays correct after Isha.
-     */
-    private fun countdownLabel(time: String): String {
-        val parts = time.split(":")
-        val hour = parts.getOrNull(0)?.trim()?.toIntOrNull()
-        val minute = parts.getOrNull(1)?.trim()?.take(2)?.toIntOrNull()
-        if (hour == null || minute == null) return getString(R.string.next_prayer)
-        val now = java.util.Calendar.getInstance()
-        val nowMinutes = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
-        var delta = (hour * 60 + minute) - nowMinutes
-        if (delta < 0) delta += 24 * 60
-        val hours = delta / 60
-        val minutes = delta % 60
-        val duration = if (hours > 0) {
-            getString(R.string.duration_h_m, hours, minutes)
-        } else {
-            getString(R.string.duration_m, minutes)
-        }
-        return getString(R.string.next_prayer_in, duration)
     }
 
     private fun startPrayerTicker() {
@@ -317,7 +287,10 @@ class MuslimCenterFragment : Fragment() {
     }
 
     private fun openSettings() {
-        findNavController().navigate(R.id.settingsFragment)
+        findNavController().navigate(
+            R.id.settingsFragment,
+            bundleOf(Constants.Key.SETTINGS_TAB to R.id.tabMuslim),
+        )
     }
 
     private fun openDhikr(period: DhikrPeriod) {

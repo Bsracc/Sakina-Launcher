@@ -1,19 +1,23 @@
 package app.sakinalauncher.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -25,6 +29,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.core.os.LocaleListCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -34,22 +39,26 @@ import app.sakinalauncher.BuildConfig
 import app.sakinalauncher.MainActivity
 import app.sakinalauncher.MainViewModel
 import app.sakinalauncher.R
+import app.sakinalauncher.data.AppGroupStore
 import app.sakinalauncher.data.ConfigBackup
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.NotePanelMode
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.data.muslim.GlobalPrayerLocation
+import app.sakinalauncher.data.muslim.HijriDate
 import app.sakinalauncher.data.muslim.PrayerApiClient
 import app.sakinalauncher.data.muslim.PrayerCity
 import app.sakinalauncher.data.muslim.PrayerProvider
 import app.sakinalauncher.data.muslim.PrayerTimeRepository
 import app.sakinalauncher.data.muslim.PrayerTimeStore
 import app.sakinalauncher.databinding.FragmentSettingsBinding
-import app.sakinalauncher.helper.AppDialog
+import app.sakinalauncher.helper.FontHelper
 import app.sakinalauncher.helper.ScreenTimeGoal
+import app.sakinalauncher.helper.addPressScale
 import app.sakinalauncher.helper.addSystemBarInsetsPadding
 import app.sakinalauncher.helper.animateAlpha
 import app.sakinalauncher.helper.appUsagePermissionGranted
+import app.sakinalauncher.helper.applyGlassInk
 import app.sakinalauncher.helper.frostWallpaperWhileResumed
 import app.sakinalauncher.helper.getColorFromAttr
 import app.sakinalauncher.helper.isAccessServiceEnabled
@@ -59,7 +68,6 @@ import app.sakinalauncher.helper.isTablet
 import app.sakinalauncher.helper.openAppInfo
 import app.sakinalauncher.helper.openUrl
 import app.sakinalauncher.helper.PrayerLocationHelper
-import app.sakinalauncher.helper.showAppListDialog
 import app.sakinalauncher.helper.showToast
 import app.sakinalauncher.listener.DeviceAdmin
 import kotlinx.coroutines.Dispatchers
@@ -68,10 +76,12 @@ import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.Locale
+import kotlin.math.abs
 
 class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListener {
 
     private lateinit var prefs: Prefs
+    private lateinit var groupDialogs: AppGroupDialogs
     private lateinit var prayerStore: PrayerTimeStore
     private lateinit var prayerRepository: PrayerTimeRepository
     private lateinit var viewModel: MainViewModel
@@ -80,9 +90,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private var cachedKemenagCities: List<PrayerCity>? = null
 
     private val exportLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val uri = result.data?.data ?: return@registerForActivityResult
-            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
+        registerForResultKeepingScreen(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = result.data?.data ?: return@registerForResultKeepingScreen
+            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForResultKeepingScreen
             lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
@@ -93,16 +103,27 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 }
                 if (isAdded) {
                     if (ok) requireContext().showToast(R.string.export_config_done)
-                    else requireContext().showToast(R.string.import_config_invalid)
+                    else requireContext().showToast(R.string.export_config_failed)
                 }
             }
         }
 
     private val importLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val uri = result.data?.data ?: return@registerForActivityResult
-            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForActivityResult
+        registerForResultKeepingScreen(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = result.data?.data ?: return@registerForResultKeepingScreen
+            if (result.resultCode != android.app.Activity.RESULT_OK) return@registerForResultKeepingScreen
             showImportConfirm(uri)
+        }
+
+    private val locationPermissionLauncher =
+        registerForResultKeepingScreen(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+            if (granted.values.any { it }) {
+                autoDetectPrayerRegion()
+            } else {
+                prayerStore.autoDetectLocation = false
+                populatePrayerRegion()
+                requireContext().showToast(getString(R.string.location_permission_denied))
+            }
         }
 
     private var _binding: FragmentSettingsBinding? = null
@@ -117,6 +138,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         super.onViewCreated(view, savedInstanceState)
         frostWallpaperWhileResumed()
         prefs = Prefs(requireContext())
+        groupDialogs = AppGroupDialogs(this, prefs)
         prayerStore = PrayerTimeStore(requireContext())
         prayerRepository = PrayerTimeRepository(PrayerApiClient.api, PrayerApiClient.aladhanApi, prayerStore)
         viewModel = activity?.run {
@@ -133,6 +155,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         prefs.firstSettingsOpen = false
 
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
+        populateAppGroups()
+        binding.hiddenAppsValue.text = prefs.hiddenApps.size.toString()
         populateProMessage()
         populateKeyboardText()
         populateScreenTimeOnOff()
@@ -157,9 +181,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         populateProductiveSettings()
         initClickListeners()
         initObservers()
-        binding.scrollView.addSystemBarInsetsPadding()
+        binding.settingsContent.addSystemBarInsetsPadding(applyBottom = false)
+        binding.scrollView.addSystemBarInsetsPadding(applyTop = false, applySides = false)
+        initSectionTabs(openAt = arguments?.getInt(Constants.Key.SETTINGS_TAB))
+        // Only for the first visit: on the way back from another screen the user keeps their place.
+        arguments?.remove(Constants.Key.SETTINGS_TAB)
 
-        app.sakinalauncher.helper.FontHelper.applyFont(binding.root, prefs)
+        FontHelper.applyFont(binding.root, prefs)
 
         // Fade the dim overlay in when entering settings, and fade it back out
         // on exit. Duration is deliberately long enough to be clearly visible.
@@ -188,17 +216,92 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Not in onViewCreated: when the activity is recreated here, that runs before its
+        // window has content, and touching the bars then crashes.
+        applyStatusBar()
+    }
+
+    private fun sectionTabs(): List<Pair<TextView, View>> = listOf(
+        binding.tabHome to binding.sectionHome,
+        binding.tabAppearance to binding.sectionAppearance,
+        binding.tabGestures to binding.sectionGestures,
+        binding.tabMuslim to binding.sectionMuslim,
+        binding.tabProductive to binding.sectionProductive,
+        binding.tabMindful to binding.sectionMindful,
+        binding.tabGeneral to binding.sectionGeneral,
+    )
+
+    /**
+     * The tabs jump to a section, and follow the list when it scrolls. A short last section
+     * cannot reach the top, so the tapped tab stays selected until the next scroll.
+     */
+    @SuppressLint("ClickableViewAccessibility") // only watches; the ScrollView still handles the touch
+    private fun initSectionTabs(openAt: Int?) {
+        var jumpingTo: Int? = null
+        fun jump(section: View) = section.jumpTop().also { jumpingTo = it.takeIf { it != binding.scrollView.scrollY } }
+        sectionTabs().forEach { (tab, section) ->
+            tab.addPressScale(0.95f)
+            tab.setOnClickListener {
+                onClick(tab) // closes an open picker
+                selectTab(tab)
+                binding.scrollView.smoothScrollTo(0, jump(section))
+            }
+        }
+        binding.scrollView.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_MOVE) jumpingTo = null
+            false
+        }
+        binding.scrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            when (jumpingTo) {
+                null -> selectTab(tabInView())
+                scrollY -> jumpingTo = null
+            }
+        }
+        binding.scrollView.doOnLayout {
+            val binding = _binding ?: return@doOnLayout
+            val target = sectionTabs().firstOrNull { it.first.id == openAt }
+            if (target != null) binding.scrollView.scrollTo(0, jump(target.second))
+            selectTab(target?.first ?: tabInView(), animate = false)
+        }
+    }
+
+    /** Leaves the heading just clear of the list's faded top edge. */
+    private fun View.jumpTop(): Int {
+        val list = binding.scrollView
+        val end = binding.scrollLayout.height + list.paddingTop + list.paddingBottom - list.height
+        return (top - list.verticalFadingEdgeLength).coerceIn(0, end.coerceAtLeast(0))
+    }
+
+    private fun tabInView(): TextView {
+        val list = binding.scrollView
+        val atEnd = list.scrollY > 0 && !list.canScrollVertically(1)
+        val line = list.scrollY + list.height / 4
+        return sectionTabs().run { if (atEnd) last() else last { it.second.top <= line || it == first() } }.first
+    }
+
+    private fun selectTab(selected: TextView, animate: Boolean = true) {
+        if (selected.isSelected) return
+        sectionTabs().forEach { (tab, _) ->
+            tab.isSelected = tab == selected
+            tab.setBackgroundResource(if (tab == selected) R.drawable.bg_segment_thumb else 0)
+            tab.applyGlassInk(tab == selected, animate = animate)
+        }
+        val strip = binding.sectionTabsScroll
+        strip.smoothScrollTo(selected.left - (strip.width - selected.width) / 2, 0)
+    }
+
     override fun onClick(view: View) {
         binding.appsNumSelectLayout.visibility = View.GONE
         binding.appsNumLabel.visibility = View.VISIBLE
         binding.homeAppsNum.visibility = View.VISIBLE
-        binding.dateTimeSelectLayout.visibility = View.GONE
         binding.appThemeSelectLayout.visibility = View.GONE
         binding.swipeDownSelectLayout.visibility = View.GONE
         // Expanding picker grids replace the row they sit in (FrameLayout stacking):
         // the row label and value must go with them or the three layers overlap.
-        showDateTimeRow(true)
         showThemeRow(true)
+        showSwipeDownRow(true)
         if (view.id != R.id.textSizeMinus && view.id != R.id.textSizePlus) {
             if (binding.textSizesLayout.isVisible) {
                 binding.textSizesLayout.visibility = View.GONE
@@ -211,7 +314,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         showAlignmentRow(true)
 
         when (view.id) {
-            R.id.sakinaHiddenApps -> showHiddenApps()
+            R.id.btnBack -> requireActivity().onBackPressedDispatcher.onBackPressed()
+            R.id.hiddenAppsValue -> showHiddenApps()
             R.id.moreFeatures -> requireContext().openUrl("https://github.com/Bsraccc1/Sakina-Launcher")
             R.id.screenTimeOnOff -> viewModel.showDialog.postValue(Constants.Dialog.DIGITAL_WELLBEING)
             R.id.mindfulLaunchToggle -> toggleMindfulLaunch()
@@ -229,7 +333,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.homeAppsNum -> {
                 // The numbers grid expands into the same space the label and value
                 // occupy; hide them while it is open or the three render on top of
-                // each other (same pattern as the alignment/date-time/theme pickers).
+                // each other (same pattern as the alignment/theme pickers).
                 binding.appsNumLabel.visibility = View.GONE
                 binding.homeAppsNum.visibility = View.GONE
                 binding.appsNumSelectLayout.visibility = View.VISIBLE
@@ -246,13 +350,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.alignmentRight -> viewModel.updateHomeAlignment(Gravity.END)
             R.id.alignmentBottom -> updateHomeBottomAlignment()
             R.id.statusBar -> toggleStatusBar()
-            R.id.dateTime -> {
-                binding.dateTimeSelectLayout.visibility = View.VISIBLE
-                showDateTimeRow(false)
-            }
-            R.id.dateTimeOn -> toggleDateTime(Constants.DateTime.ON)
-            R.id.dateTimeOff -> toggleDateTime(Constants.DateTime.OFF)
-            R.id.dateOnly -> toggleDateTime(Constants.DateTime.DATE_ONLY)
+            R.id.homeClock -> toggleClockOrDate(clock = true)
+            R.id.homeDate -> toggleClockOrDate(clock = false)
+            R.id.homeHijriDate -> showHijriDatePicker()
+            R.id.homeNextPrayer -> toggleNextPrayer()
             R.id.appThemeText -> {
                 binding.appThemeSelectLayout.visibility = View.VISIBLE
                 showThemeRow(false)
@@ -264,11 +365,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 binding.textSizesLayout.visibility = View.VISIBLE
                 showTextSizeRow(false)
             }
-            R.id.actionAccessibility -> openAccessibilityService()
-            R.id.closeAccessibility -> toggleAccessibilityVisibility(false)
-            R.id.notWorking -> requireContext().openUrl(Constants.URL_DOUBLE_TAP)
-
-            R.id.tvGestures -> binding.flSwipeDown.visibility = View.VISIBLE
 
             R.id.maxApps0 -> updateHomeAppsNum(0)
             R.id.maxApps1 -> updateHomeAppsNum(1)
@@ -287,15 +383,18 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
             R.id.swipeLeftApp -> showSwipeTargetPicker(isLeft = true)
             R.id.swipeRightApp -> showSwipeTargetPicker(isLeft = false)
-            R.id.swipeDownAction -> binding.swipeDownSelectLayout.visibility = View.VISIBLE
+            R.id.swipeDownAction -> {
+                binding.swipeDownSelectLayout.visibility = View.VISIBLE
+                showSwipeDownRow(false)
+            }
             R.id.notifications -> updateSwipeDownAction(Constants.SwipeDownAction.NOTIFICATIONS)
             R.id.search -> updateSwipeDownAction(Constants.SwipeDownAction.SEARCH)
             R.id.prayerRegion -> showPrayerRegionPicker()
             R.id.prayerProvider -> showPrayerProviderPicker()
             R.id.prayerAutoDetect -> autoDetectPrayerRegion()
+            R.id.appGroupsValue -> groupDialogs.manageAll { populateAppGroups() }
             R.id.languageText -> showLanguagePicker()
             R.id.fontText -> showFontPicker()
-            R.id.productivePanelSize -> showProductivePanelSizePicker()
             R.id.productiveDialogWidth -> showProductiveDialogWidthPicker()
             R.id.productiveModuleNotes -> toggleProductiveModule(NotePanelMode.NOTES)
             R.id.productiveModuleTodo -> toggleProductiveModule(NotePanelMode.TODO)
@@ -318,11 +417,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             }
 
             R.id.dailyWallpaper -> removeWallpaper()
-            R.id.appThemeText -> {
-                binding.appThemeSelectLayout.visibility = View.VISIBLE
-                binding.themeSystem.visibility = View.VISIBLE
-            }
-
             R.id.swipeLeftApp -> showSwipeAppList(isLeft = true)
             R.id.swipeRightApp -> showSwipeAppList(isLeft = false)
             R.id.toggleLock -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -331,7 +425,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun initClickListeners() {
-        binding.sakinaHiddenApps.setOnClickListener(this)
+        binding.btnBack.setOnClickListener(this)
+        binding.btnBack.addPressScale(0.9f)
+        binding.hiddenAppsValue.setOnClickListener(this)
         binding.scrollLayout.setOnClickListener(this)
         binding.appInfo.setOnClickListener(this)
         binding.setLauncher.setOnClickListener(this)
@@ -358,23 +454,18 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.alignmentRight.setOnClickListener(this)
         binding.alignmentBottom.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
-        binding.dateTime.setOnClickListener(this)
-        binding.dateTimeOn.setOnClickListener(this)
-        binding.dateTimeOff.setOnClickListener(this)
-        binding.dateOnly.setOnClickListener(this)
         binding.swipeLeftApp.setOnClickListener(this)
         binding.swipeRightApp.setOnClickListener(this)
         binding.prayerRegion.setOnClickListener(this)
         binding.prayerProvider.setOnClickListener(this)
         binding.prayerAutoDetect.setOnClickListener(this)
-        binding.tvGestures.setOnClickListener(this)
         binding.swipeDownAction.setOnClickListener(this)
         binding.search.setOnClickListener(this)
         binding.notifications.setOnClickListener(this)
         binding.appThemeText.setOnClickListener(this)
+        binding.appGroupsValue.setOnClickListener(this)
         binding.languageText.setOnClickListener(this)
         binding.fontText.setOnClickListener(this)
-        binding.productivePanelSize.setOnClickListener(this)
         binding.productiveDialogWidth.setOnClickListener(this)
         binding.productiveModuleNotes.setOnClickListener(this)
         binding.productiveModuleTodo.setOnClickListener(this)
@@ -384,9 +475,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.themeDark.setOnClickListener(this)
         binding.themeSystem.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
-        binding.actionAccessibility.setOnClickListener(this)
-        binding.closeAccessibility.setOnClickListener(this)
-        binding.notWorking.setOnClickListener(this)
 
         binding.maxApps0.setOnClickListener(this)
         binding.maxApps1.setOnClickListener(this)
@@ -405,10 +493,31 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
         binding.dailyWallpaper.setOnLongClickListener(this)
         binding.alignment.setOnLongClickListener(this)
-        binding.appThemeText.setOnLongClickListener(this)
         binding.swipeLeftApp.setOnLongClickListener(this)
         binding.swipeRightApp.setOnLongClickListener(this)
         binding.toggleLock.setOnLongClickListener(this)
+
+        listOf(
+            binding.homeAppsNum, binding.appGroupsValue, binding.hiddenAppsValue, binding.autoShowKeyboard,
+            binding.screenTimeOnOff, binding.screenTimeGoalValue, binding.homeClock,
+            binding.homeDate, binding.homeHijriDate, binding.homeNextPrayer,
+            binding.alignment, binding.statusBar, binding.dailyWallpaper, binding.solidBackground,
+            binding.appThemeText, binding.languageText, binding.fontText, binding.textSizeValue,
+            binding.swipeLeftApp, binding.swipeRightApp, binding.swipeDownAction,
+            binding.toggleLock, binding.homeButtonRecents, binding.mindfulLaunchToggle,
+            binding.mindfulLaunchDelay, binding.mindfulAppsValue, binding.overlayPermissionValue,
+            binding.exportConfig, binding.importConfig, binding.setLauncher,
+            binding.aboutSakina, binding.moreFeatures, binding.appInfo,
+        ).forEach { useWholeRow(it) }
+    }
+
+    /** The label becomes part of the touch target, and TalkBack reads it with the value. */
+    private fun useWholeRow(value: View) {
+        val row = value.parent as View
+        row.setOnClickListener { onClick(value) }
+        if (value.isLongClickable) row.setOnLongClickListener { onLongClick(value) }
+        value.isClickable = false
+        value.isLongClickable = false
     }
 
     private fun initObservers() {
@@ -447,32 +556,57 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun toggleStatusBar() {
         prefs.showStatusBar = !prefs.showStatusBar
         populateStatusBar()
+        applyStatusBar()
     }
 
     private fun populateStatusBar() {
-        if (prefs.showStatusBar) {
-            showStatusBar()
-            binding.statusBar.text = getString(R.string.on)
-        } else {
-            hideStatusBar()
-            binding.statusBar.text = getString(R.string.off)
+        binding.statusBar.text = onOff(prefs.showStatusBar)
+    }
+
+    private fun applyStatusBar() = if (prefs.showStatusBar) showStatusBar() else hideStatusBar()
+
+    private fun toggleClockOrDate(clock: Boolean) {
+        // Their defaults depend on this setting; switching the clock must not change them.
+        prefs.showHijriDate = prefs.showHijriDate
+        prefs.showNextPrayer = prefs.showNextPrayer
+        val shown = prefs.dateTimeVisibility
+        prefs.dateTimeVisibility = Constants.DateTime.of(
+            time = Constants.DateTime.isTimeVisible(shown) != clock,
+            date = Constants.DateTime.isDateVisible(shown) == clock,
+        )
+        dateTimeChanged()
+    }
+
+    private fun toggleNextPrayer() {
+        prefs.showNextPrayer = !prefs.showNextPrayer
+        if (prefs.showNextPrayer && !prayerRepository.isPlaceKnown)
+            requireContext().showToast(R.string.prayer_need_location)
+        dateTimeChanged()
+    }
+
+    /** Offers the neighbouring days too: the user picks the date their community is on. */
+    private fun showHijriDatePicker() {
+        val offsets = listOf(-1, 0, 1)
+        val now = System.currentTimeMillis()
+        val labels = listOf(getString(R.string.off)) + offsets.map { HijriDate.of(now, it).label(resources) }
+        val current = if (prefs.showHijriDate) offsets.indexOf(prefs.hijriDateOffset) + 1 else 0
+        showScreenListDialog(getString(R.string.hijri_date), labels, current) { which ->
+            prefs.showHijriDate = which > 0
+            if (which > 0) prefs.hijriDateOffset = offsets[which - 1]
+            dateTimeChanged()
         }
     }
 
-    private fun toggleDateTime(selected: Int) {
-        prefs.dateTimeVisibility = selected
+    private fun dateTimeChanged() {
         populateDateTime()
         viewModel.toggleDateTime()
     }
 
     private fun populateDateTime() {
-        binding.dateTime.text = getString(
-            when (prefs.dateTimeVisibility) {
-                Constants.DateTime.DATE_ONLY -> R.string.date
-                Constants.DateTime.ON -> R.string.on
-                else -> R.string.off
-            }
-        )
+        binding.homeClock.text = onOff(Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility))
+        binding.homeDate.text = onOff(Constants.DateTime.isDateVisible(prefs.dateTimeVisibility))
+        binding.homeHijriDate.text = onOff(prefs.showHijriDate)
+        binding.homeNextPrayer.text = onOff(prefs.showNextPrayer)
     }
 
     private fun showStatusBar() {
@@ -514,17 +648,25 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             prefs.lockModeOn = isAdmin
     }
 
-    private fun toggleAccessibilityVisibility(show: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-            binding.notWorking.visibility = View.VISIBLE
-        if (isAccessServiceEnabled(requireContext()))
-            binding.actionAccessibility.text = getString(R.string.disable)
-        binding.accessibilityLayout.isVisible = show
-        binding.scrollView.animateAlpha(if (show) 0.5f else 1f)
+    private fun showAccessibilityDialog() {
+        val action = if (isAccessServiceEnabled(requireContext())) R.string.disable else R.string.enable
+        val dialog = screenMessageDialog(
+            getString(R.string.double_tap_lock),
+            getString(R.string.accessibility_disclosure),
+            getString(action),
+            onAction = ::openAccessibilityService,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            dialog.findViewById<TextView>(R.id.dialogLink).apply {
+                isVisible = true
+                setText(R.string.not_working)
+                setOnClickListener { requireContext().openUrl(Constants.URL_DOUBLE_TAP) }
+            }
+        }
+        dialog.show()
     }
 
     private fun openAccessibilityService() {
-        toggleAccessibilityVisibility(false)
         // prefs.lockModeOn = true
         populateLockSettings()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
@@ -534,7 +676,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun toggleLockMode() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             if (!prefs.lockModeOn && !isAccessServiceEnabled(requireContext())) {
-                toggleAccessibilityVisibility(true)
+                showAccessibilityDialog()
                 return
             }
             prefs.lockModeOn = !prefs.lockModeOn
@@ -614,7 +756,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     /**
-     * The picker rows (alignment, date-time, theme, text size) are FrameLayouts:
+     * The picker rows (alignment, theme, text size) are FrameLayouts:
      * the expanding grid stacks on top of the row's label and value. Show the row
      * chrome again when the grid closes, hide it while the grid is open — the same
      * contract the numbers grid already follows.
@@ -624,9 +766,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.alignment.visibility = if (show) View.VISIBLE else View.GONE
     }
 
-    private fun showDateTimeRow(show: Boolean) {
-        binding.dateTimeLabel.visibility = if (show) View.VISIBLE else View.GONE
-        binding.dateTime.visibility = if (show) View.VISIBLE else View.GONE
+    private fun showSwipeDownRow(show: Boolean) {
+        binding.swipeDownLabel.visibility = if (show) View.VISIBLE else View.GONE
+        binding.swipeDownAction.visibility = if (show) View.VISIBLE else View.GONE
     }
 
     private fun showThemeRow(show: Boolean) {
@@ -706,19 +848,27 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
+    private fun populateAppGroups() {
+        binding.appGroupsValue.text = AppGroupStore(prefs).getGroups().size.toString()
+    }
+
     private fun populateLanguage() {
-        val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-        binding.languageText.text = if (tag.startsWith("in") || tag.startsWith("id")) {
+        binding.languageText.text = if (isIndonesian()) {
             getString(R.string.language_indonesian)
         } else {
             getString(R.string.language_english)
         }
     }
 
+    private fun isIndonesian(): Boolean {
+        val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        return tag.startsWith("in") || tag.startsWith("id")
+    }
+
     private fun showLanguagePicker() {
         val tags = arrayOf("en", "in")
         val labels = listOf(getString(R.string.language_english), getString(R.string.language_indonesian))
-        requireContext().showAppListDialog(getString(R.string.language), labels) { which ->
+        showScreenListDialog(getString(R.string.language), labels, if (isIndonesian()) 1 else 0) { which ->
             // setApplicationLocales restarts the activity on API 33+, and the restart can
             // land before this lambda finishes. Touching `binding` afterwards then hit a
             // destroyed view (NPE in populateLanguage); the recreated fragment repopulates
@@ -729,15 +879,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateFontText() {
-        binding.fontText.text = app.sakinalauncher.helper.FontHelper.labelFor(requireContext(), prefs.fontFamily)
+        binding.fontText.text = FontHelper.labelFor(requireContext(), prefs.fontFamily)
     }
 
     private fun populateProductiveSettings() {
-        binding.productivePanelSizeValue.text = when (prefs.productivePanelSize) {
-            Constants.ProductivePanelSize.COMPACT -> getString(R.string.productive_panel_compact)
-            Constants.ProductivePanelSize.FULL -> getString(R.string.productive_panel_full)
-            else -> getString(R.string.productive_panel_comfortable)
-        }
         binding.productiveDialogWidthValue.text = when {
             prefs.productiveDialogWidthScale >= 0.995f -> getString(R.string.dialog_width_100)
             prefs.productiveDialogWidthScale >= 0.85f -> getString(R.string.dialog_width_90)
@@ -753,23 +898,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun onOff(enabled: Boolean): String =
         getString(if (enabled) R.string.on else R.string.off)
 
-    private fun showProductivePanelSizePicker() {
-        val values = intArrayOf(
-            Constants.ProductivePanelSize.COMPACT,
-            Constants.ProductivePanelSize.COMFORTABLE,
-            Constants.ProductivePanelSize.FULL,
-        )
-        val labels = listOf(
-            getString(R.string.productive_panel_compact),
-            getString(R.string.productive_panel_comfortable),
-            getString(R.string.productive_panel_full),
-        )
-        requireContext().showAppListDialog(getString(R.string.productive_panel_size), labels) { which ->
-            prefs.productivePanelSize = values[which]
-            populateProductiveSettings()
-        }
-    }
-
     private fun showProductiveDialogWidthPicker() {
         val scales = floatArrayOf(0.70f, 0.80f, 0.90f, 1.0f)
         val labels = listOf(
@@ -778,7 +906,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             getString(R.string.dialog_width_90),
             getString(R.string.dialog_width_100),
         )
-        requireContext().showAppListDialog(getString(R.string.productive_dialog_width), labels) { which ->
+        val current = scales.indices.minBy { abs(scales[it] - prefs.productiveDialogWidthScale) }
+        showScreenListDialog(getString(R.string.productive_dialog_width), labels, current) { which ->
             prefs.productiveDialogWidthScale = scales[which]
             populateProductiveSettings()
             // Immediate preview so the chosen % is obviously different.
@@ -796,7 +925,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val negative = view.findViewById<TextView>(R.id.dialogNegative)
         positive.setText(R.string.close)
         negative.isVisible = false
-        val dialog = AppDialog.create(requireContext(), view, widthScale = scale)
+        val dialog = screenDialog(view, widthScale = scale)
         positive.setOnClickListener { dialog.dismiss() }
         dialog.show()
     }
@@ -818,15 +947,22 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             Constants.FontFamily.SERIF,
             Constants.FontFamily.MONOSPACE,
         )
-        val labels = values.map {
-            app.sakinalauncher.helper.FontHelper.labelFor(requireContext(), it)
-        }
-        requireContext().showAppListDialog(getString(R.string.font), labels) { which ->
+        val labels = values.map { inItsOwnFont(it) }
+        showScreenListDialog(getString(R.string.font), labels, values.indexOf(prefs.fontFamily)) { which ->
             if (prefs.fontFamily != values[which]) {
                 prefs.fontFamily = values[which]
                 populateFontText()
                 requireActivity().recreate()
             }
+        }
+    }
+
+    private fun inItsOwnFont(fontFamily: Int): CharSequence {
+        val name = FontHelper.labelFor(requireContext(), fontFamily)
+        val typeface = FontHelper.typefaceFor(requireContext(), fontFamily)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || typeface == null) return name
+        return SpannableString(name).apply {
+            setSpan(TypefaceSpan(typeface), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 
@@ -894,7 +1030,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             getString(R.string.mindful_launch_delay_4),
             getString(R.string.mindful_launch_delay_5),
         )
-        requireContext().showAppListDialog(getString(R.string.mindful_launch_delay), labels) { which ->
+        showScreenListDialog(getString(R.string.mindful_launch_delay), labels, values.indexOf(prefs.mindfulDelaySeconds)) { which ->
             prefs.mindfulDelaySeconds = values[which]
             populateMindfulSettings()
         }
@@ -924,7 +1060,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             "30m", "1h", "1h 30m", "2h", "3h", "4h", "5h", "6h"
         )
         val minutes = listOf(0, 30, 60, 90, 120, 180, 240, 300, 360)
-        requireContext().showAppListDialog(getString(R.string.screen_time_goal_target), options) { which ->
+        val current = minutes.indexOf(prefs.dailyScreenTimeGoalMinutes)
+        showScreenListDialog(getString(R.string.screen_time_goal_target), options, current) { which ->
             val selected = minutes[which]
             prefs.dailyScreenTimeGoalMinutes = selected
             populateScreenTimeGoal()
@@ -939,7 +1076,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             type = "application/json"
             putExtra(Intent.EXTRA_TITLE, "sakina-launcher-backup.json")
         }
-        exportLauncher.launch(intent)
+        if (!exportLauncher.launch(intent)) requireContext().showToast(R.string.export_config_failed)
     }
 
     /** C2: pick a backup file via ACTION_OPEN_DOCUMENT, then confirm before applying. */
@@ -948,7 +1085,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
         }
-        importLauncher.launch(intent)
+        if (!importLauncher.launch(intent)) requireContext().showToast(R.string.import_config_no_picker)
     }
 
     private fun showImportConfirm(uri: Uri) {
@@ -965,7 +1102,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         val negative = dialogView.findViewById<TextView>(R.id.dialogNegative)
         positive.setText(R.string.import_config_confirm_import)
         negative.setText(R.string.close)
-        val dialog = AppDialog.create(requireContext(), dialogView)
+        val dialog = screenDialog(dialogView)
         positive.setOnClickListener {
             dialog.dismiss()
             performImport(uri)
@@ -1046,7 +1183,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun toggleHomeButtonRecents() {
         if (!prefs.homeButtonShowRecents && !isAccessServiceEnabled(requireContext())) {
-            toggleAccessibilityVisibility(true)
+            showAccessibilityDialog()
             return
         }
         prefs.homeButtonShowRecents = !prefs.homeButtonShowRecents
@@ -1092,13 +1229,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.swipeRightApp.text = swipeTargetSummary(isLeft = false)
         binding.swipeLeftApp.setTextColor(
             requireContext().getColorFromAttr(
-                if (prefs.swipeLeftTarget == Constants.SwipeTarget.OFF) R.attr.primaryColorTrans50
+                if (prefs.swipeLeftTarget == Constants.SwipeTarget.OFF) R.attr.primaryColorTrans80
                 else R.attr.primaryColor
             )
         )
         binding.swipeRightApp.setTextColor(
             requireContext().getColorFromAttr(
-                if (prefs.swipeRightTarget == Constants.SwipeTarget.OFF) R.attr.primaryColorTrans50
+                if (prefs.swipeRightTarget == Constants.SwipeTarget.OFF) R.attr.primaryColorTrans80
                 else R.attr.primaryColor
             )
         )
@@ -1114,9 +1251,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             Constants.SwipeTarget.OFF,
         )
         val labels = targetValues.map { swipeTargetLabel(it) }
-        requireContext().showAppListDialog(
+        showScreenListDialog(
             getString(if (isLeft) R.string.swipe_left_for else R.string.swipe_right_for),
             labels,
+            targetValues.indexOf(if (isLeft) prefs.swipeLeftTarget else prefs.swipeRightTarget),
         ) { which ->
             if (isLeft) {
                 prefs.swipeLeftTarget = targetValues[which]
@@ -1183,7 +1321,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun showPrayerProviderPicker() {
         val providers = arrayOf(PrayerProvider.KEMENAG, PrayerProvider.GLOBAL)
         val labels = listOf(getString(R.string.prayer_provider_kemenag), getString(R.string.prayer_provider_global))
-        requireContext().showAppListDialog(getString(R.string.prayer_source_setting), labels) { which ->
+        showScreenListDialog(getString(R.string.prayer_source_setting), labels, providers.indexOf(prayerStore.provider)) { which ->
             prayerStore.provider = providers[which]
             prayerStore.autoDetectLocation = false
             populatePrayerRegion()
@@ -1195,7 +1333,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         viewLifecycleOwner.lifecycleScope.launch {
             when (prayerStore.provider) {
                 PrayerProvider.KEMENAG -> prayerRepository.refreshToday()
-                PrayerProvider.GLOBAL -> prayerRepository.selectGlobalLocation(
+                // The stored default is Mecca; never adopt it as if the user had chosen it.
+                PrayerProvider.GLOBAL -> if (!prayerRepository.isPlaceKnown) showPrayerRegionPicker() else prayerRepository.selectGlobalLocation(
                     GlobalPrayerLocation(
                         label = prayerStore.globalLocationLabel,
                         country = prayerStore.globalCountry,
@@ -1242,7 +1381,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             )
             cityList.adapter = adapter
 
-            val dialog = AppDialog.create(requireContext(), dialogView, matchHeight = true)
+            val dialog = screenDialog(dialogView, matchHeight = true)
 
             searchInput.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -1302,7 +1441,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             locations.map { "${it.label}, ${it.country}" }.toMutableList()
         )
         cityList.adapter = adapter
-        val dialog = AppDialog.create(requireContext(), dialogView, matchHeight = true)
+        val dialog = screenDialog(dialogView, matchHeight = true)
         fun filteredLocations(): List<GlobalPrayerLocation> {
             val query = searchInput.text.toString().lowercase()
             return if (query.isBlank()) locations else locations.filter {
@@ -1335,9 +1474,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun autoDetectPrayerRegion() {
         if (!PrayerLocationHelper.hasLocationPermission(requireContext())) {
-            requestPermissions(
-                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION),
-                REQUEST_LOCATION_PERMISSION
+            locationPermissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
             )
             return
         }
@@ -1350,17 +1488,26 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun detectPrayerRegionFromLocation() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val cityQuery = PrayerLocationHelper.detectCityQuery(requireContext())
-            if (cityQuery.isNullOrBlank()) {
+            val detected = PrayerLocationHelper.detectLocation(requireContext())
+            if (detected == null) {
                 requireContext().showToast(getString(R.string.location_not_found))
                 return@launch
             }
-            val city = prayerRepository.searchCities(cityQuery).firstOrNull()
-            if (city == null) {
-                requireContext().showToast(getString(R.string.location_not_found))
-                return@launch
-            }
-            selectPrayerCity(city, autoDetected = true)
+            prayerStore.autoDetectLocation = true
+            prayerRepository.adoptDetectedLocation(
+                label = detected.cityQuery,
+                country = detected.country,
+                latitude = detected.latitude,
+                longitude = detected.longitude,
+                timeZoneId = detected.timeZoneId,
+                countryCode = detected.countryCode,
+            )
+            // Outside Indonesia this also switches the prayer source to worldwide times.
+            populatePrayerRegion()
+            requireContext().showToast(
+                if (prayerStore.provider == PrayerProvider.KEMENAG) prayerStore.cityLabel
+                else prayerStore.globalLocationLabel
+            )
         }
     }
 
@@ -1373,7 +1520,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             }
             selectGlobalPrayerLocation(
                 GlobalPrayerLocation(
-                    label = detected.cityQuery,
+                    label = detected.cityQuery.ifBlank {
+                        PrayerTimeRepository.coordinateLabel(detected.latitude, detected.longitude)
+                    },
                     country = detected.country,
                     latitude = detected.latitude,
                     longitude = detected.longitude,
@@ -1399,27 +1548,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             prayerStore.autoDetectLocation = autoDetected
             prayerRepository.selectGlobalLocation(location)
             populatePrayerRegion()
-            requireContext().showToast("${location.label}, ${location.country}")
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != REQUEST_LOCATION_PERMISSION) return
-        if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
-            if (prayerStore.provider == PrayerProvider.GLOBAL) {
-                detectGlobalPrayerRegionFromLocation()
-            } else {
-                detectPrayerRegionFromLocation()
-            }
-        } else {
-            prayerStore.autoDetectLocation = false
-            populatePrayerRegion()
-            requireContext().showToast(getString(R.string.location_permission_denied))
+            requireContext().showToast(listOf(location.label, location.country).filter { it.isNotBlank() }.joinToString(", "))
         }
     }
 
@@ -1446,6 +1575,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     override fun onDestroyView() {
+        groupDialogs.dismiss()
         super.onDestroyView()
         _binding = null
     }
@@ -1456,7 +1586,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     companion object {
-        private const val REQUEST_LOCATION_PERMISSION = 901
         private const val SETTINGS_DIM_DURATION = 450L
     }
 }
