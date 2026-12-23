@@ -332,6 +332,7 @@
         <item quantity="other">%1$d apps</item>
     </plurals>
     <string name="clock">Clock</string>
+    <string name="home_next_prayer" formatted="false">%1$s in %2$s</string>
     <string name="hijri_date">Hijri date</string>
     <string name="hijri_date_format" formatted="false">%1$d %2$s %3$d</string>
     <string-array name="hijri_months">

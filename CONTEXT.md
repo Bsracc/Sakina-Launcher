@@ -15,7 +15,7 @@ Use these terms consistently across code, commits, and reviews.
   default. `isSakinaDefault()` and `isDefaultLauncher()` are equivalent checks for whether
   it is the current default.
 - **Home**: The main launcher screen (`HomeFragment`). Shows the clock, the date, the
-  Hijri date (each can be switched off), a short
+  Hijri date and the next prayer (each can be switched off), a short
   list of favourite apps, and reacts to swipe gestures. Backed by `MainViewModel`.
 - **App Drawer**: The full, searchable list of installed apps (`AppDrawerFragment` +
   `AppDrawerAdapter`). It omits hidden apps and, on Android 15+, shows private-space apps

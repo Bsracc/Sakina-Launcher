@@ -281,6 +281,7 @@
         <item quantity="other">%1$d aplikasi</item>
     </plurals>
     <string name="clock">Jam</string>
+    <string name="home_next_prayer" formatted="false">%1$s %2$s lagi</string>
     <string name="hijri_date">Tanggal Hijriah</string>
     <string name="hijri_date_format" formatted="false">%1$d %2$s %3$d H</string>
     <string-array name="hijri_months">

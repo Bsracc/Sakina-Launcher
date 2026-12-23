@@ -222,6 +222,11 @@
     <string name="export_config_failed">تعذّر تصدير الإعدادات</string>
     <string name="import_config_no_picker">تعذّر فتح منتقي الملفات</string>
     <string name="clock">الساعة</string>
+    <string name="home_next_prayer" formatted="false">%1$s بعد %2$s</string>
+    <string name="next_prayer_in" formatted="false">بعد %1$s</string>
+    <string name="duration_h_m" formatted="false">%1$d س %2$d د</string>
+    <string name="duration_m" formatted="false">%1$d د</string>
+    <string name="prayer_need_location">اختر موقعًا لعرض أوقات الصلاة</string>
     <string name="hijri_date">التاريخ الهجري</string>
     <string name="hijri_date_format" formatted="false">%1$d %2$s %3$d هـ</string>
     <string-array name="hijri_months">

@@ -31,6 +31,7 @@ class Prefs(context: Context) {
     private val DATE_TIME_VISIBILITY = "DATE_TIME_VISIBILITY"
     private val SHOW_HIJRI_DATE = "SHOW_HIJRI_DATE"
     private val HIJRI_DATE_OFFSET = "HIJRI_DATE_OFFSET"
+    private val SHOW_NEXT_PRAYER = "SHOW_NEXT_PRAYER"
     private val SWIPE_LEFT_ENABLED = "SWIPE_LEFT_ENABLED"
     private val SWIPE_RIGHT_ENABLED = "SWIPE_RIGHT_ENABLED"
     private val SWIPE_LEFT_TARGET = "SWIPE_LEFT_TARGET"
@@ -235,6 +236,7 @@ class Prefs(context: Context) {
 
     /** Days added to the calculated Hijri date, for places that start the month on another day. */
     var hijriDateOffset: Int by intPref(HIJRI_DATE_OFFSET, 0)
+    var showNextPrayer: Boolean by boolPref(SHOW_NEXT_PRAYER, true)
     var swipeLeftEnabled: Boolean by boolPref(SWIPE_LEFT_ENABLED, true)
     var swipeRightEnabled: Boolean by boolPref(SWIPE_RIGHT_ENABLED, true)
 

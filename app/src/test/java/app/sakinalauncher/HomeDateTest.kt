@@ -11,6 +11,7 @@ import androidx.core.view.children
 import androidx.core.view.isVisible
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.muslim.HijriDate
+import app.sakinalauncher.data.muslim.PrayerTimeStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -92,6 +93,25 @@ class HomeDateTest : LauncherFlowTest() {
     }
 
     @Test
+    fun theNextPrayerWaitsForAKnownPlaceAndOpensTheMuslimCenter() {
+        assertFalse(line(R.id.nextPrayerLine).isShown)
+
+        PrayerTimeStore(app).cityLabel = "KOTA BANDUNG"
+        reopen()
+        assertTrue(line(R.id.nextPrayerLine).isShown)
+        assertTrue(line(R.id.nextPrayerLine).text.matches(Regex("(Fajr|Dhuhr|Asr|Maghrib|Isha) in (\\d+h )?\\d+m")))
+
+        line(R.id.nextPrayerLine).performClick()
+        settle()
+        assertEquals(R.id.muslimCenterFragment, navController().currentDestination?.id)
+        navController().popBackStack()
+        settle()
+
+        inSettings { tapRow(R.id.homeNextPrayer) }
+        assertFalse(line(R.id.nextPrayerLine).isShown)
+    }
+
+    @Test
     fun tenAppsFitUnderTheDates() = assertAppsFit(apps = 10)
 
     @Test
@@ -111,6 +131,7 @@ class HomeDateTest : LauncherFlowTest() {
     private fun assertAppsFit(apps: Int, textSize: Float = 1f) {
         prefs.homeAppsNum = apps
         prefs.textSizeScale = textSize
+        PrayerTimeStore(app).cityLabel = "KOTA BANDUNG"
         reopen()
         val list = activity.findViewById<ViewGroup>(R.id.homeAppsLayout)
         val rows = list.children.filter { it.isVisible }.toList()

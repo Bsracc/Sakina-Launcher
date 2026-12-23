@@ -265,6 +265,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.homeClock -> toggleClockOrDate(clock = true)
             R.id.homeDate -> toggleClockOrDate(clock = false)
             R.id.homeHijriDate -> showHijriDatePicker()
+            R.id.homeNextPrayer -> toggleNextPrayer()
             R.id.appThemeText -> {
                 binding.appThemeSelectLayout.visibility = View.VISIBLE
                 showThemeRow(false)
@@ -415,7 +416,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         listOf(
             binding.homeAppsNum, binding.appGroupsValue, binding.autoShowKeyboard,
             binding.screenTimeOnOff, binding.screenTimeGoalValue, binding.homeClock,
-            binding.homeDate, binding.homeHijriDate,
+            binding.homeDate, binding.homeHijriDate, binding.homeNextPrayer,
             binding.alignment, binding.statusBar, binding.dailyWallpaper, binding.solidBackground,
             binding.appThemeText, binding.languageText, binding.fontText, binding.textSizeValue,
             binding.swipeLeftApp, binding.swipeRightApp, binding.swipeDownAction,
@@ -491,6 +492,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         dateTimeChanged()
     }
 
+    private fun toggleNextPrayer() {
+        prefs.showNextPrayer = !prefs.showNextPrayer
+        if (prefs.showNextPrayer && !prayerRepository.isPlaceKnown)
+            requireContext().showToast(R.string.prayer_need_location)
+        dateTimeChanged()
+    }
+
     /** Offers the neighbouring days too: the user picks the date their community is on. */
     private fun showHijriDatePicker() {
         val offsets = listOf(-1, 0, 1)
@@ -514,6 +522,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.homeClock.text = onOff(Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility))
         binding.homeDate.text = onOff(Constants.DateTime.isDateVisible(prefs.dateTimeVisibility))
         binding.homeHijriDate.text = onOff(prefs.showHijriDate)
+        binding.homeNextPrayer.text = onOff(prefs.showNextPrayer)
     }
 
     private fun showStatusBar() {

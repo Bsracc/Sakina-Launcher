@@ -24,8 +24,11 @@ import androidx.core.view.isVisible
 import androidx.core.view.setPadding
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import app.sakinalauncher.MainViewModel
 import app.sakinalauncher.R
@@ -36,6 +39,9 @@ import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.NotePanelMode
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.data.muslim.HijriDate
+import app.sakinalauncher.data.muslim.PrayerApiClient
+import app.sakinalauncher.data.muslim.PrayerTimeRepository
+import app.sakinalauncher.data.muslim.PrayerTimeStore
 import app.sakinalauncher.databinding.FragmentHomeBinding
 import app.sakinalauncher.helper.appUsagePermissionGranted
 import app.sakinalauncher.helper.FontHelper
@@ -57,12 +63,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.ceil
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener {
 
     private lateinit var prefs: Prefs
     private lateinit var viewModel: MainViewModel
     private lateinit var groupDialogs: AppGroupDialogs
+    private lateinit var prayerRepository: PrayerTimeRepository
 
     /**
      * Hoisted out of [populateDateTime]: that runs on every onResume, and constructing a
@@ -88,6 +98,9 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         super.onViewCreated(view, savedInstanceState)
         prefs = Prefs(requireContext())
         groupDialogs = AppGroupDialogs(this, prefs)
+        prayerRepository = PrayerTimeRepository(
+            PrayerApiClient.api, PrayerApiClient.aladhanApi, PrayerTimeStore(requireContext())
+        )
         batteryManager = requireContext().getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
         // Legibility treatment for text drawn straight on the wallpaper. Pointless when
         // the user has chosen a solid background — there is no wallpaper to fight.
@@ -102,6 +115,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         setHomeAlignment(prefs.homeAlignment)
         initSwipeTouchListener()
         initClickListeners()
+        keepLinesCurrent()
     }
 
     override fun onResume() {
@@ -132,6 +146,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             R.id.recents -> {}
             R.id.clock -> openClockApp()
             R.id.date -> openCalendarApp()
+            R.id.nextPrayerLine -> openMuslimCenter(isLeft = prefs.swipeRightTarget != Constants.SwipeTarget.MUSLIM_CENTER)
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
             R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
 
@@ -270,6 +285,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         binding.recents.setOnClickListener(this)
         binding.clock.setOnClickListener(this)
         binding.date.setOnClickListener(this)
+        binding.nextPrayerLine.setOnClickListener(this)
         binding.clock.setOnLongClickListener(this)
         binding.date.setOnLongClickListener(this)
         binding.setDefaultLauncher.setOnClickListener(this)
@@ -311,6 +327,34 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             val line = listOf(binding.date, binding.hijriDate).firstOrNull { it.isVisible }
             if (battery > 0 && line != null)
                 line.text = getString(R.string.day_battery, line.text, battery)
+        }
+        dateTimeBlockChanged()
+    }
+
+    /** On every minute while Home is on screen: the countdown moves, and midnight changes the dates. */
+    private fun keepLinesCurrent() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (isActive) {
+                    populateDateTime()
+                    populateNextPrayer()
+                    delay(60_000 - System.currentTimeMillis() % 60_000)
+                }
+            }
+        }
+    }
+
+    /** Never touches the network: Home shows what the Muslim Center stored, or computes it. */
+    private suspend fun populateNextPrayer() {
+        val schedule = if (prefs.showNextPrayer && prayerRepository.isPlaceKnown) prayerRepository.loadCachedToday() else null
+        val prayer = schedule?.nextPrayer()
+        val minutes = prayer?.let { schedule.minutesUntil(it) }
+        val binding = _binding ?: return
+        binding.nextPrayerLine.isVisible = minutes != null
+        if (prayer != null && minutes != null) {
+            val context = requireContext()
+            binding.nextPrayerLine.text =
+                getString(R.string.home_next_prayer, context.prayerLabel(prayer.name), context.durationLabel(minutes))
         }
         dateTimeBlockChanged()
     }

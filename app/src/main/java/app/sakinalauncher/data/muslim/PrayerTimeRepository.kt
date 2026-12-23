@@ -197,6 +197,10 @@ class PrayerTimeRepository(
             PrayerProvider.GLOBAL -> store.globalLatitude != 0.0 || store.globalLongitude != 0.0
         }
 
+    /** False while Kemenag still stands on its Jakarta default, which may not be the user's city. */
+    val isPlaceKnown: Boolean
+        get() = store.provider == PrayerProvider.GLOBAL || store.cityLabel.isNotBlank() || store.cityId.isNotBlank()
+
     /**
      * Schedule for any date, computed on the device. This is the guarantee the user
      * asked for: install the launcher, pick (or auto-detect) a location once, and
