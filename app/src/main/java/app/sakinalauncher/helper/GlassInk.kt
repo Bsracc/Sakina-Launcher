@@ -63,7 +63,7 @@ private const val HALO_STEP = 0.15f
 fun TextView.applyGlassInk(
     active: Boolean,
     activeAlpha: Float = 1f,
-    inactiveAlpha: Float = 0.62f,
+    inactiveAlpha: Float = 0.8f,
     animate: Boolean = true,
     durationMs: Long = 200L,
 ) {

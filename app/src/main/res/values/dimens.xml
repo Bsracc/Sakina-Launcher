@@ -30,7 +30,7 @@
     <dimen name="screen_header_top">32dp</dimen>
     <dimen name="productive_widget_gap">12dp</dimen>
     <dimen name="productive_segment_tab_width">60dp</dimen>
-    <dimen name="productive_segment_tab_height">44dp</dimen>
+    <dimen name="productive_segment_tab_height">48dp</dimen>
     <!-- Larger than half of any capsule's height, so a shape with this radius always
          resolves to a true capsule instead of a rounded rectangle. -->
     <dimen name="radius_capsule">999dp</dimen>

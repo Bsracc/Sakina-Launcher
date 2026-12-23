@@ -221,6 +221,7 @@
 
     <!-- Subtle section header for Settings cards: smaller, semibold, spaced -->
     <style name="TextSectionTitle" parent="TextSmall">
+        <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
         <item name="android:fontFamily">@font/poppins_semibold</item>
         <item name="android:textColor">?attr/primaryColorTrans80</item>
         <item name="android:textSize">13sp</item>
@@ -294,6 +295,7 @@
     </style>
 
     <style name="ScreenTitle" parent="TextLarge">
+        <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>

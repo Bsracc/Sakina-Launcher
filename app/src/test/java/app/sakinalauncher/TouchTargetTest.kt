@@ -93,6 +93,6 @@ class TouchTargetTest : LauncherFlowTest() {
     }
 
     private companion object {
-        const val MIN_DP = 44
+        const val MIN_DP = 48
     }
 }

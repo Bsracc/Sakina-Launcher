@@ -292,7 +292,7 @@
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:maxLines="2"
-                android:minHeight="44dp"
+                android:minHeight="48dp"
                 android:text="@string/set_location_placeholder"
                 android:textColor="?attr/primaryColor"
                 android:textSize="13sp" />
@@ -483,7 +483,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:gravity="center"
-            android:minHeight="44dp"
+            android:minHeight="48dp"
             android:padding="10dp"
             android:text="@string/dzikir_source"
             android:textColor="?attr/primaryColor"
