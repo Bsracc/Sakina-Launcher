@@ -71,6 +71,21 @@ class SettingsNavigationTest : LauncherFlowTest() {
         assertEquals(listOf(R.id.tabHome), selected())
     }
 
+    /** A new theme, font, text size or language restarts the activity. */
+    @Test
+    fun aRestartKeepsTheUserInTheSameSection() {
+        open()
+        view(R.id.tabAppearance).performClick()
+        finishScrolling()
+
+        controller.recreate()
+        settle()
+
+        assertEquals(R.id.settingsFragment, navController().currentDestination?.id)
+        assertEquals(listOf(R.id.tabAppearance), selected())
+        assertInView(R.id.sectionAppearance)
+    }
+
     @Test
     fun thePrayerCardOpensItsOwnSettings() {
         navController().navigate(R.id.muslimCenterFragment)

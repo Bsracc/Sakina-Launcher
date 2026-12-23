@@ -214,6 +214,13 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Not in onViewCreated: when the activity is recreated here, that runs before its
+        // window has content, and touching the bars then crashes.
+        applyStatusBar()
+    }
+
     private fun sectionTabs(): List<Pair<TextView, View>> = listOf(
         binding.tabHome to binding.sectionHome,
         binding.tabAppearance to binding.sectionAppearance,
@@ -550,17 +557,14 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun toggleStatusBar() {
         prefs.showStatusBar = !prefs.showStatusBar
         populateStatusBar()
+        applyStatusBar()
     }
 
     private fun populateStatusBar() {
-        if (prefs.showStatusBar) {
-            showStatusBar()
-            binding.statusBar.text = getString(R.string.on)
-        } else {
-            hideStatusBar()
-            binding.statusBar.text = getString(R.string.off)
-        }
+        binding.statusBar.text = onOff(prefs.showStatusBar)
     }
+
+    private fun applyStatusBar() = if (prefs.showStatusBar) showStatusBar() else hideStatusBar()
 
     private fun toggleClockOrDate(clock: Boolean) {
         val shown = prefs.dateTimeVisibility
@@ -597,7 +601,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun populateDateTime() {
-        fun onOff(on: Boolean) = getString(if (on) R.string.on else R.string.off)
         binding.homeClock.text = onOff(Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility))
         binding.homeDate.text = onOff(Constants.DateTime.isDateVisible(prefs.dateTimeVisibility))
         binding.homeHijriDate.text = onOff(prefs.showHijriDate)

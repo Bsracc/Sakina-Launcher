@@ -198,7 +198,8 @@ class MainActivity : AppCompatActivity() {
         isResumed = false
         // An app must not open by itself after the user has moved on.
         mindfulCountdown?.dismiss()
-        if (!suppressHomeOnBackground) backToHomeScreen()
+        // A new theme, font, text size or language restarts the activity: the user has not left.
+        if (!suppressHomeOnBackground && !isChangingConfigurations) backToHomeScreen()
         super.onStop()
     }
 

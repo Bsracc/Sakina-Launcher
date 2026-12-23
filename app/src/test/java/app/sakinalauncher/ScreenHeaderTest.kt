@@ -43,6 +43,20 @@ class ScreenHeaderTest : LauncherFlowTest() {
         }
     }
 
+    /** As when the phone turns dark while the launcher follows the system theme. */
+    @Test
+    fun everyScreenSurvivesARestart() {
+        listOf(R.id.settingsFragment, R.id.notePanelFragment, R.id.muslimCenterFragment, R.id.dhikrPagerFragment, R.id.appListFragment).forEach {
+            navController().navigate(it)
+            settle()
+            controller.recreate()
+            settle()
+            assertEquals(it, navController().currentDestination?.id)
+            navController().popBackStack(R.id.mainFragment, false)
+            settle()
+        }
+    }
+
     @Test
     fun theProductiveTitleStaysWhileTheTabsChange() {
         navController().navigate(R.id.notePanelFragment)
