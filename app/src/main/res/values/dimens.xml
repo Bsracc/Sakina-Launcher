@@ -27,7 +27,6 @@
     <!-- Productive panel — horizontal/top match Muslim Center (20dp / 36dp). -->
     <dimen name="productive_edge_margin">20dp</dimen>
     <dimen name="productive_edge_margin_compact">20dp</dimen>
-    <dimen name="productive_header_top">36dp</dimen>
     <dimen name="screen_header_top">32dp</dimen>
     <dimen name="productive_widget_gap">12dp</dimen>
     <dimen name="productive_segment_tab_width">60dp</dimen>

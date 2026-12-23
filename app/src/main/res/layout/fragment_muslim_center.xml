@@ -3,8 +3,8 @@
   Muslim Center — reworked layout for readability.
 
   Hierarchy:
-   1. Header row (back + centred title).
-   2. Prayer card: eyebrow → hero (next prayer name + big time + countdown)
+   1. Header row (back + title).
+   2. Prayer card: hero (next prayer name + big time + countdown)
       → five-prayer list (name left, time right; active row = filled pill).
    3. Section header "Dzikir" separating the two concerns.
    4. Three dhikr cards (big count, caption, label) in one symmetric row.
@@ -29,10 +29,10 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingTop="32dp"
+        android:paddingTop="@dimen/screen_header_top"
         android:paddingBottom="28dp">
 
-        <!-- Header: back on left, optically centred title (right spacer mirrors button) -->
+        <!-- Header, as on every screen behind Home -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -42,30 +42,12 @@
 
             <ImageView
                 android:id="@+id/btnBack"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:contentDescription="@string/nav_back"
-                android:focusable="true"
-                android:padding="12dp"
-                android:src="@drawable/ic_chevron_left" />
+                style="@style/ScreenBack" />
 
             <TextView
                 android:id="@+id/title"
-                style="@style/TextLarge"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:letterSpacing="0.02"
-                android:maxLines="1"
-                android:text="@string/muslim_center"
-                android:textSize="24sp" />
-
-            <View
-                android:layout_width="48dp"
-                android:layout_height="48dp" />
+                style="@style/ScreenTitle"
+                android:text="@string/muslim_center" />
 
         </LinearLayout>
 
@@ -82,19 +64,11 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <TextView
-                style="@style/TextSectionTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/prayer_times" />
-
             <!-- Hero: next prayer, big time, countdown -->
             <LinearLayout
                 android:id="@+id/nextPrayerHero"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:orientation="vertical">
 
@@ -356,8 +330,8 @@
             <LinearLayout
                 android:id="@+id/morningDhikrCard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -405,8 +379,8 @@
             <LinearLayout
                 android:id="@+id/eveningDhikrCard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -454,8 +428,8 @@
             <LinearLayout
                 android:id="@+id/afterPrayerDhikrCard"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"

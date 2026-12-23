@@ -47,7 +47,9 @@ import app.sakinalauncher.data.TimerKeys
 import app.sakinalauncher.data.TimerSession
 import app.sakinalauncher.data.TodoItem
 import app.sakinalauncher.databinding.FragmentNotePanelBinding
+import app.sakinalauncher.helper.FontHelper
 import app.sakinalauncher.helper.ProductiveWidgetHostHelper
+import app.sakinalauncher.helper.addPressScale
 import app.sakinalauncher.helper.applyGlassInk
 import app.sakinalauncher.helper.hideKeyboard
 import app.sakinalauncher.helper.launchSwipeApp
@@ -222,6 +224,7 @@ class NotePanelFragment : Fragment() {
         }
 
         applyPanelMargins()
+        FontHelper.applyFont(binding.root, prefs)
         initAdapter()
         initSwipeFlow()
         initClickListeners()
@@ -239,8 +242,6 @@ class NotePanelFragment : Fragment() {
         (binding.headerRow.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
             marginStart = margin
             marginEnd = margin
-            // 36dp matches Muslim Center root paddingTop (no double status padding).
-            topMargin = resources.getDimensionPixelSize(R.dimen.productive_header_top)
         }
         (binding.bottomChrome.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
             marginStart = margin
@@ -251,11 +252,10 @@ class NotePanelFragment : Fragment() {
 
     private fun initKeyboardInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            // Muslim Center does not pad status bars on the root — only IME/nav so
-            // the title shares the same top inset look (paddingTop 36dp on header).
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            view.updatePadding(top = 0, bottom = maxOf(ime, nav))
+            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            view.updatePadding(top = status, bottom = maxOf(ime, nav))
             insets
         }
         ViewCompat.requestApplyInsets(binding.root)
@@ -282,6 +282,8 @@ class NotePanelFragment : Fragment() {
     }
 
     private fun initClickListeners() {
+        binding.btnBack.setOnClickListener { closePanel() }
+        binding.btnBack.addPressScale(0.9f)
         binding.notesTab.setOnClickListener { switchMode(NotePanelMode.NOTES) }
         binding.todoTab.setOnClickListener { switchMode(NotePanelMode.TODO) }
         binding.timerTab.setOnClickListener { switchMode(NotePanelMode.TIMER) }
@@ -445,14 +447,6 @@ class NotePanelFragment : Fragment() {
         }
         val hasSelection = selectedNoteIds.isNotEmpty()
 
-        binding.title.text = getString(
-            when (mode) {
-                NotePanelMode.NOTES -> R.string.notes
-                NotePanelMode.TODO -> R.string.todo
-                NotePanelMode.TIMER -> R.string.timer
-                NotePanelMode.WIDGETS -> R.string.widgets
-            },
-        )
         binding.input.hint = getString(if (mode == NotePanelMode.NOTES) R.string.write_note else R.string.write_todo)
         binding.send.contentDescription = getString(if (mode == NotePanelMode.NOTES) R.string.send else R.string.add)
 

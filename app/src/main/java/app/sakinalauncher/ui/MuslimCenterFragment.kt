@@ -28,6 +28,7 @@ import app.sakinalauncher.data.muslim.PrayerScheduleResult
 import app.sakinalauncher.data.muslim.PrayerTimeRepository
 import app.sakinalauncher.data.muslim.PrayerTimeStore
 import app.sakinalauncher.databinding.FragmentMuslimCenterBinding
+import app.sakinalauncher.helper.FontHelper
 import app.sakinalauncher.helper.addPressScale
 import app.sakinalauncher.helper.addSystemBarInsetsPadding
 import app.sakinalauncher.helper.applyGlassInk
@@ -103,6 +104,7 @@ class MuslimCenterFragment : Fragment() {
         binding.eveningDhikrCard.addPressScale(0.95f)
         binding.afterPrayerDhikrCard.addPressScale(0.95f)
         startPrayerTicker()
+        FontHelper.applyFont(binding.root, prefs)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
