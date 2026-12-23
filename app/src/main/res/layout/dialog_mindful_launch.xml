@@ -74,35 +74,20 @@
 
             <TextView
                 android:id="@+id/mindfulClose"
-                style="@style/TextSmallBold"
+                style="@style/DialogButton.Quiet"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/bg_selector_row"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:gravity="center"
-                android:minHeight="52dp"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="12dp"
-                android:text="@string/close"
-                android:textColor="?attr/primaryColor" />
+                android:text="@string/close" />
 
             <TextView
                 android:id="@+id/mindfulCancel"
-                style="@style/TextOnGlassActive"
+                style="@style/DialogButton.Primary"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="12dp"
-                android:background="@drawable/bg_note_segment_selected"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:gravity="center"
-                android:minHeight="52dp"
-                android:maxLines="1"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="12dp"
-                android:text="@string/mindful_cancel_action"
-                android:textSize="14sp" />
+                android:text="@string/mindful_cancel_action" />
 
         </LinearLayout>
 

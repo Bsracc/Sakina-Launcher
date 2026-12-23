@@ -132,6 +132,46 @@
         <item name="android:shadowColor">@android:color/transparent</item>
     </style>
 
+    <style name="DialogButton.Primary" parent="TextOnGlassActive">
+        <item name="android:background">@drawable/bg_button_primary</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">96dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+
+    <style name="DialogButton.Quiet" parent="TextSmallBold">
+        <item name="android:background">@drawable/bg_button_quiet</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">72dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+
+    <!-- Search inside a dialog. -->
+    <style name="DialogSearch" parent="TextSmall">
+        <item name="android:background">@drawable/bg_search_field</item>
+        <item name="android:drawableStart">@drawable/ic_search</item>
+        <item name="android:drawablePadding">10dp</item>
+        <!-- Without a tint the icon can keep its old colour after a theme switch. -->
+        <item name="drawableTint">?attr/primaryColorTrans80</item>
+        <item name="android:imeOptions">actionSearch</item>
+        <item name="android:inputType">textCapWords</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textColorHint">?attr/primaryColorTrans80</item>
+    </style>
+
     <style name="TextLargeOnGlassActive" parent="TextLarge">
         <item name="android:textColor">?attr/primaryInverseColor</item>
         <item name="android:shadowRadius">0</item>

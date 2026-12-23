@@ -19,7 +19,7 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="?attr/primaryColor" />
+        android:textColor="@drawable/text_colors_light" />
 
     <FrameLayout
         android:id="@+id/appChoiceCheck"

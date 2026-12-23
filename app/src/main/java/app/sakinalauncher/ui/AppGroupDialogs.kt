@@ -32,6 +32,7 @@ import app.sakinalauncher.helper.AppDialog
 import app.sakinalauncher.helper.dpToPx
 import app.sakinalauncher.helper.getAppsList
 import app.sakinalauncher.helper.labelWithProfile
+import app.sakinalauncher.helper.pressUp
 import app.sakinalauncher.helper.resolveGroupApps
 import app.sakinalauncher.helper.showAppListDialog
 import app.sakinalauncher.helper.showKeyboard
@@ -194,14 +195,23 @@ class AppGroupDialogs(private val fragment: Fragment, private val prefs: Prefs) 
         }
         val choices = AppChoiceAdapter(apps.sortedByDescending { it in selected }, selected)
 
+        fun View.showChosenCount() {
+            findViewById<TextView>(R.id.chosenCount).text =
+                resources.getQuantityString(R.plurals.app_group_app_count, selected.size, selected.size)
+        }
+
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_group_apps, null)
         view.findViewById<TextView>(R.id.dialogTitle).text = title
         val list = view.findViewById<ListView>(R.id.appChoices)
         val empty = view.findViewById<View>(R.id.emptyView)
         val positive = view.findViewById<TextView>(R.id.dialogPositive).apply { setText(R.string.save) }
         val negative = view.findViewById<TextView>(R.id.dialogNegative).apply { setText(R.string.close) }
+        view.showChosenCount()
         list.adapter = choices
-        list.setOnItemClickListener { _, row, position, _ -> choices.toggle(position, row) }
+        list.setOnItemClickListener { _, row, position, _ ->
+            choices.toggle(position, row)
+            view.showChosenCount()
+        }
         view.findViewById<EditText>(R.id.searchInput).addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -285,6 +295,11 @@ class AppGroupDialogs(private val fragment: Fragment, private val prefs: Prefs) 
             val app = shown[position]
             if (!selected.remove(app)) selected.add(app)
             bindCheck(row, app in selected)
+            if (app in selected) row.findViewById<View>(R.id.appChoiceCheck).apply {
+                scaleX = 0.7f
+                scaleY = 0.7f
+                pressUp()
+            }
         }
 
         override fun getCount() = shown.size
@@ -301,6 +316,7 @@ class AppGroupDialogs(private val fragment: Fragment, private val prefs: Prefs) 
         }
 
         private fun bindCheck(row: View, checked: Boolean) {
+            row.findViewById<View>(R.id.appChoiceLabel).isSelected = checked
             row.findViewById<View>(R.id.appChoiceCheckBg).isSelected = checked
             row.findViewById<View>(R.id.appChoiceCheckGlyph).isInvisible = !checked
             ViewCompat.setStateDescription(

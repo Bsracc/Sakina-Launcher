@@ -70,6 +70,7 @@ class AppGroupFlowTest : LauncherFlowTest() {
         assertEquals("Social", dialog().text(R.id.dialogTitle))
         dialog().tick("Chat")
         dialog().tick("Mail")
+        assertEquals("2 apps", dialog().text(R.id.chosenCount))
         dialog().tap(R.id.dialogPositive)
 
         assertEquals(R.id.mainFragment, navController().currentDestination?.id)
