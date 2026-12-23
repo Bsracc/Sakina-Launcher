@@ -11,6 +11,7 @@ import androidx.core.view.children
 import androidx.core.view.isVisible
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.muslim.HijriDate
+import app.sakinalauncher.data.muslim.PrayerProvider
 import app.sakinalauncher.data.muslim.PrayerTimeStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -93,6 +94,21 @@ class HomeDateTest : LauncherFlowTest() {
     }
 
     @Test
+    fun anUpdateDoesNotBringDatesBackForSomeoneWhoHidThem() {
+        PrayerTimeStore(app).cityLabel = "KOTA BANDUNG"
+        prefs.dateTimeVisibility = Constants.DateTime.OFF
+        reopen()
+        assertFalse(activity.findViewById<View>(R.id.dateTimeLayout).isVisible)
+    }
+
+    @Test
+    fun theGlobalSourceAloneIsNotAPlace() {
+        PrayerTimeStore(app).provider = PrayerProvider.GLOBAL
+        reopen()
+        assertFalse(line(R.id.nextPrayerLine).isShown)
+    }
+
+    @Test
     fun theNextPrayerWaitsForAKnownPlaceAndOpensTheMuslimCenter() {
         assertFalse(line(R.id.nextPrayerLine).isShown)
 
@@ -113,6 +129,14 @@ class HomeDateTest : LauncherFlowTest() {
 
     @Test
     fun tenAppsFitUnderTheDates() = assertAppsFit(apps = 10)
+
+    @Test
+    fun longAppNamesClearTheScreenTimeLines() {
+        prefs.dailyScreenTimeGoalMinutes = 120
+        (1..8).forEach { prefs.setHomeSlot(it, "Google Messenger", "com.mail") }
+        assertAppsFit(apps = 8)
+        assertTrue(line(R.id.tvScreenTimeGoal).isShown)
+    }
 
     @Test
     fun appsFitUnderTheDatesAtLargeText() = assertAppsFit(apps = 8, textSize = 1.5f)
@@ -139,7 +163,7 @@ class HomeDateTest : LauncherFlowTest() {
         assertEquals("squashed rows", setOf(rows.first().height), rows.map { it.height }.toSet())
         assertTrue("top ${rows.first().top}", rows.first().top >= 0)
         assertTrue("bottom ${rows.last().bottom} of ${list.height}", rows.last().bottom <= list.height)
-        listOf(R.id.dateTimeLayout, R.id.tvScreenTime).map { activity.findViewById<View>(it) }.filter { it.isShown }
+        listOf(R.id.dateTimeLayout, R.id.tvScreenTime, R.id.tvScreenTimeGoal).map { activity.findViewById<View>(it) }.filter { it.isShown }
             .forEach { above ->
                 rows.forEach { assertFalse("$above over $it", Rect.intersects(boundsOf(above), boundsOf(it))) }
             }

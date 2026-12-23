@@ -232,11 +232,19 @@ class Prefs(context: Context) {
     var appLabelAlignment: Int by intPref(APP_LABEL_ALIGNMENT, Gravity.START)
     var showStatusBar: Boolean by boolPref(STATUS_BAR, false)
     var dateTimeVisibility: Int by intPref(DATE_TIME_VISIBILITY, Constants.DateTime.ON)
-    var showHijriDate: Boolean by boolPref(SHOW_HIJRI_DATE, true)
+
+    /** On by default, except for someone who had already cleared the date and time from Home. */
+    var showHijriDate: Boolean
+        get() = prefs.getBoolean(SHOW_HIJRI_DATE, dateTimeVisibility != Constants.DateTime.OFF)
+        set(value) = prefs.edit { putBoolean(SHOW_HIJRI_DATE, value) }
 
     /** Days added to the calculated Hijri date, for places that start the month on another day. */
     var hijriDateOffset: Int by intPref(HIJRI_DATE_OFFSET, 0)
-    var showNextPrayer: Boolean by boolPref(SHOW_NEXT_PRAYER, true)
+
+    /** Same default as [showHijriDate]. */
+    var showNextPrayer: Boolean
+        get() = prefs.getBoolean(SHOW_NEXT_PRAYER, dateTimeVisibility != Constants.DateTime.OFF)
+        set(value) = prefs.edit { putBoolean(SHOW_NEXT_PRAYER, value) }
     var swipeLeftEnabled: Boolean by boolPref(SWIPE_LEFT_ENABLED, true)
     var swipeRightEnabled: Boolean by boolPref(SWIPE_RIGHT_ENABLED, true)
 

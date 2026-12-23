@@ -1,5 +1,6 @@
 package app.sakinalauncher.ui
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
@@ -259,7 +260,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             populateDateTime()
         }
         viewModel.screenTimeValue.observe(viewLifecycleOwner) {
-            it?.let { binding.tvScreenTime.text = it }
+            it?.let {
+                binding.tvScreenTime.text = it
+                fitHome()
+            }
         }
         viewModel.showRecentApps.observe(viewLifecycleOwner) {
             binding.recents.performClick()
@@ -319,7 +323,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         binding.hijriDate.isVisible = prefs.showHijriDate
 
         reusableDate.time = now
-        binding.date.text = dateFormat.format(reusableDate).replace(".,", ",")
+        binding.date.text = dateFormat.format(reusableDate)
         if (prefs.showHijriDate)
             binding.hijriDate.text = HijriDate.of(now, prefs.hijriDateOffset).label(resources)
 
@@ -329,6 +333,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             if (battery > 0 && line != null)
                 line.text = getString(R.string.day_battery, line.text, battery)
         }
+        binding.date.text = binding.date.text.toString().replace(".,", ",")
         dateTimeBlockChanged()
     }
 
@@ -376,9 +381,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         val horizontalMargin = if (isLandscape) 17.dpToPx() else 10.dpToPx()
         // Portrait puts these lines across from the clock; in landscape the apps are there.
         val side = if ((prefs.homeAlignment == Gravity.END) == isLandscape) Gravity.END else Gravity.START
-        // Base offset below the clock block. With large system font scales the clock
-        // (60sp + date) grows past this offset, so fitHome() re-anchors
-        // the meta lines under the measured clock height instead of overlapping it.
+        // Level with the clock; fitHome() moves the lines below it when they do not fit beside it.
         val marginTop = if (isLandscape) {
             if (prefs.dateTimeVisibility == Constants.DateTime.DATE_ONLY) 36.dpToPx() else 56.dpToPx()
         } else {
@@ -427,40 +430,50 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     }
 
     /**
-     * Makes everything on Home fit. In portrait the screen-time lines and the apps start
-     * below the clock and date block, which grows with the text size and with every line
-     * switched on. If the apps then need more height than is left, their rows move closer
-     * together. A Home that already fits is untouched.
+     * Makes everything on Home fit, whatever the text size and however many lines are on.
+     * The screen-time lines sit beside the clock and dates, or below when there is no room.
+     * In portrait the apps start below whatever is above them. If they then need more height
+     * than is left, their rows move closer together.
      */
     private fun fitHome() {
         binding.mainLayout.doOnLayout {
             val binding = _binding ?: return@doOnLayout
             val block = binding.dateTimeLayout
+            val blockLines = if (block.isVisible) block.children.filter { it.isVisible }.toList() else emptyList()
             val blockBottom = if (block.isVisible) block.bottom else 0
-            listOf(
-                binding.tvScreenTime to blockBottom + 12.dpToPx(),
-                binding.tvScreenTimeGoal to blockBottom + 48.dpToPx(),
-            ).forEach { (line, top) ->
-                val params = line.layoutParams as FrameLayout.LayoutParams
-                if (line.isVisible && params.topMargin < top) {
-                    params.topMargin = top
-                    line.layoutParams = params
-                }
-            }
-
             val list = binding.homeAppsLayout
             val apps = list.children.filter { it.isVisible }.toList()
+
+            var below = blockBottom + 12.dpToPx()
+            var appsTop = if (isLandscape()) list.paddingTop else maxOf(list.paddingTop, blockBottom)
+            listOf(binding.tvScreenTime, binding.tvScreenTimeGoal).filter { it.isVisible }.forEach { line ->
+                val params = line.layoutParams as FrameLayout.LayoutParams
+                if (blockLines.any { it.sharesColumnWith(line, block.left) }) {
+                    if (params.topMargin < below) {
+                        params.topMargin = below
+                        line.layoutParams = params
+                    }
+                    below = params.topMargin + line.height
+                }
+                if (apps.any { it.sharesColumnWith(line, list.left) })
+                    appsTop = maxOf(appsTop, params.topMargin + line.height)
+            }
+
             if (apps.isEmpty()) return@doOnLayout
-            val top = if (isLandscape()) list.paddingTop else maxOf(list.paddingTop, blockBottom)
-            if (apps.first().top < top) list.updatePadding(top = top)
-            // Not the sum of the heights: rows that run out of room are measured flat.
-            val missing = apps.first().height * apps.size - (list.height - top - list.paddingBottom)
+            if (apps.first().top < appsTop) list.updatePadding(top = appsTop)
+            // The last rows are measured flat when they run out of room; the first one never is.
+            val needed = apps.sumOf { maxOf(it.height, apps.first().height) }
+            val missing = needed - (list.height - appsTop - list.paddingBottom)
             if (missing > 0) {
-                val rowPadding = apps.first().paddingTop - ceil(missing / (2f * apps.size)).toInt()
-                apps.forEach { it.updatePadding(top = maxOf(rowPadding, 4.dpToPx()), bottom = maxOf(rowPadding, 4.dpToPx())) }
+                val rowPadding = maxOf(apps.first().paddingTop - ceil(missing / (2f * apps.size)).toInt(), 4.dpToPx())
+                apps.forEach { it.updatePadding(top = rowPadding, bottom = rowPadding) }
             }
         }
     }
+
+    /** Whether this view, inside a parent at [parentLeft], is above or below [other] rather than beside it. */
+    private fun View.sharesColumnWith(other: View, parentLeft: Int) =
+        parentLeft + left < other.right && parentLeft + right > other.left
 
     private fun isLandscape() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -729,15 +742,25 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         val navController = findNavController()
         if (navController.currentDestination?.id != R.id.mainFragment) return
         val direction = if (isLeft) Constants.SwipeDirection.LEFT else Constants.SwipeDirection.RIGHT
+        // Off when the user has asked the system to remove animations.
+        val slide = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
         navController.navigate(
             destination,
             bundleOf(Constants.Key.SWIPE_DIRECTION to direction, *args),
             navOptions {
                 anim {
-                    enter = if (isLeft) R.anim.panel_enter_right else R.anim.panel_enter_left
+                    enter = when {
+                        !slide -> R.anim.fade_enter
+                        isLeft -> R.anim.panel_enter_right
+                        else -> R.anim.panel_enter_left
+                    }
                     exit = R.anim.fade_exit
                     popEnter = R.anim.fade_enter
-                    popExit = if (isLeft) R.anim.panel_exit_right else R.anim.panel_exit_left
+                    popExit = when {
+                        !slide -> R.anim.fade_exit
+                        isLeft -> R.anim.panel_exit_right
+                        else -> R.anim.panel_exit_left
+                    }
                 }
             },
         )
