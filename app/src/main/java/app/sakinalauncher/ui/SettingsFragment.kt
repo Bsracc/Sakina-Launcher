@@ -42,6 +42,7 @@ import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.NotePanelMode
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.data.muslim.GlobalPrayerLocation
+import app.sakinalauncher.data.muslim.HijriDate
 import app.sakinalauncher.data.muslim.PrayerApiClient
 import app.sakinalauncher.data.muslim.PrayerCity
 import app.sakinalauncher.data.muslim.PrayerProvider
@@ -209,12 +210,10 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.appsNumSelectLayout.visibility = View.GONE
         binding.appsNumLabel.visibility = View.VISIBLE
         binding.homeAppsNum.visibility = View.VISIBLE
-        binding.dateTimeSelectLayout.visibility = View.GONE
         binding.appThemeSelectLayout.visibility = View.GONE
         binding.swipeDownSelectLayout.visibility = View.GONE
         // Expanding picker grids replace the row they sit in (FrameLayout stacking):
         // the row label and value must go with them or the three layers overlap.
-        showDateTimeRow(true)
         showThemeRow(true)
         if (view.id != R.id.textSizeMinus && view.id != R.id.textSizePlus) {
             if (binding.textSizesLayout.isVisible) {
@@ -246,7 +245,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.homeAppsNum -> {
                 // The numbers grid expands into the same space the label and value
                 // occupy; hide them while it is open or the three render on top of
-                // each other (same pattern as the alignment/date-time/theme pickers).
+                // each other (same pattern as the alignment/theme pickers).
                 binding.appsNumLabel.visibility = View.GONE
                 binding.homeAppsNum.visibility = View.GONE
                 binding.appsNumSelectLayout.visibility = View.VISIBLE
@@ -263,13 +262,9 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             R.id.alignmentRight -> viewModel.updateHomeAlignment(Gravity.END)
             R.id.alignmentBottom -> updateHomeBottomAlignment()
             R.id.statusBar -> toggleStatusBar()
-            R.id.dateTime -> {
-                binding.dateTimeSelectLayout.visibility = View.VISIBLE
-                showDateTimeRow(false)
-            }
-            R.id.dateTimeOn -> toggleDateTime(Constants.DateTime.ON)
-            R.id.dateTimeOff -> toggleDateTime(Constants.DateTime.OFF)
-            R.id.dateOnly -> toggleDateTime(Constants.DateTime.DATE_ONLY)
+            R.id.homeClock -> toggleClockOrDate(clock = true)
+            R.id.homeDate -> toggleClockOrDate(clock = false)
+            R.id.homeHijriDate -> showHijriDatePicker()
             R.id.appThemeText -> {
                 binding.appThemeSelectLayout.visibility = View.VISIBLE
                 showThemeRow(false)
@@ -372,10 +367,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.alignmentRight.setOnClickListener(this)
         binding.alignmentBottom.setOnClickListener(this)
         binding.statusBar.setOnClickListener(this)
-        binding.dateTime.setOnClickListener(this)
-        binding.dateTimeOn.setOnClickListener(this)
-        binding.dateTimeOff.setOnClickListener(this)
-        binding.dateOnly.setOnClickListener(this)
         binding.swipeLeftApp.setOnClickListener(this)
         binding.swipeRightApp.setOnClickListener(this)
         binding.prayerRegion.setOnClickListener(this)
@@ -423,7 +414,8 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
         listOf(
             binding.homeAppsNum, binding.appGroupsValue, binding.autoShowKeyboard,
-            binding.screenTimeOnOff, binding.screenTimeGoalValue, binding.dateTime,
+            binding.screenTimeOnOff, binding.screenTimeGoalValue, binding.homeClock,
+            binding.homeDate, binding.homeHijriDate,
             binding.alignment, binding.statusBar, binding.dailyWallpaper, binding.solidBackground,
             binding.appThemeText, binding.languageText, binding.fontText, binding.textSizeValue,
             binding.swipeLeftApp, binding.swipeRightApp, binding.swipeDownAction,
@@ -490,20 +482,38 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         }
     }
 
-    private fun toggleDateTime(selected: Int) {
-        prefs.dateTimeVisibility = selected
+    private fun toggleClockOrDate(clock: Boolean) {
+        val shown = prefs.dateTimeVisibility
+        prefs.dateTimeVisibility = Constants.DateTime.of(
+            time = Constants.DateTime.isTimeVisible(shown) != clock,
+            date = Constants.DateTime.isDateVisible(shown) == clock,
+        )
+        dateTimeChanged()
+    }
+
+    /** Offers the neighbouring days too: the user picks the date their community is on. */
+    private fun showHijriDatePicker() {
+        val offsets = listOf(-1, 0, 1)
+        val now = System.currentTimeMillis()
+        val labels = listOf(getString(R.string.off)) + offsets.map { HijriDate.of(now, it).label(resources) }
+        val current = if (prefs.showHijriDate) offsets.indexOf(prefs.hijriDateOffset) + 1 else 0
+        showScreenListDialog(getString(R.string.hijri_date), labels, current) { which ->
+            prefs.showHijriDate = which > 0
+            if (which > 0) prefs.hijriDateOffset = offsets[which - 1]
+            dateTimeChanged()
+        }
+    }
+
+    private fun dateTimeChanged() {
         populateDateTime()
         viewModel.toggleDateTime()
     }
 
     private fun populateDateTime() {
-        binding.dateTime.text = getString(
-            when (prefs.dateTimeVisibility) {
-                Constants.DateTime.DATE_ONLY -> R.string.date
-                Constants.DateTime.ON -> R.string.on
-                else -> R.string.off
-            }
-        )
+        fun onOff(on: Boolean) = getString(if (on) R.string.on else R.string.off)
+        binding.homeClock.text = onOff(Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility))
+        binding.homeDate.text = onOff(Constants.DateTime.isDateVisible(prefs.dateTimeVisibility))
+        binding.homeHijriDate.text = onOff(prefs.showHijriDate)
     }
 
     private fun showStatusBar() {
@@ -653,7 +663,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     /**
-     * The picker rows (alignment, date-time, theme, text size) are FrameLayouts:
+     * The picker rows (alignment, theme, text size) are FrameLayouts:
      * the expanding grid stacks on top of the row's label and value. Show the row
      * chrome again when the grid closes, hide it while the grid is open — the same
      * contract the numbers grid already follows.
@@ -661,11 +671,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun showAlignmentRow(show: Boolean) {
         binding.alignmentLabel.visibility = if (show) View.VISIBLE else View.GONE
         binding.alignment.visibility = if (show) View.VISIBLE else View.GONE
-    }
-
-    private fun showDateTimeRow(show: Boolean) {
-        binding.dateTimeLabel.visibility = if (show) View.VISIBLE else View.GONE
-        binding.dateTime.visibility = if (show) View.VISIBLE else View.GONE
     }
 
     private fun showThemeRow(show: Boolean) {

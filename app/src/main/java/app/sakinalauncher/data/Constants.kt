@@ -35,9 +35,17 @@ object Constants {
         const val OFF = 0
         const val ON = 1
         const val DATE_ONLY = 2
+        const val TIME_ONLY = 3
+
+        fun of(time: Boolean, date: Boolean): Int = when {
+            time && date -> ON
+            time -> TIME_ONLY
+            date -> DATE_ONLY
+            else -> OFF
+        }
 
         fun isTimeVisible(dateTimeVisibility: Int): Boolean {
-            return dateTimeVisibility == ON
+            return dateTimeVisibility == ON || dateTimeVisibility == TIME_ONLY
         }
 
         fun isDateVisible(dateTimeVisibility: Int): Boolean {

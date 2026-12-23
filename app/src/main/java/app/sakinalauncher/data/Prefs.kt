@@ -29,6 +29,8 @@ class Prefs(context: Context) {
     private val APP_LABEL_ALIGNMENT = "APP_LABEL_ALIGNMENT"
     private val STATUS_BAR = "STATUS_BAR"
     private val DATE_TIME_VISIBILITY = "DATE_TIME_VISIBILITY"
+    private val SHOW_HIJRI_DATE = "SHOW_HIJRI_DATE"
+    private val HIJRI_DATE_OFFSET = "HIJRI_DATE_OFFSET"
     private val SWIPE_LEFT_ENABLED = "SWIPE_LEFT_ENABLED"
     private val SWIPE_RIGHT_ENABLED = "SWIPE_RIGHT_ENABLED"
     private val SWIPE_LEFT_TARGET = "SWIPE_LEFT_TARGET"
@@ -229,6 +231,10 @@ class Prefs(context: Context) {
     var appLabelAlignment: Int by intPref(APP_LABEL_ALIGNMENT, Gravity.START)
     var showStatusBar: Boolean by boolPref(STATUS_BAR, false)
     var dateTimeVisibility: Int by intPref(DATE_TIME_VISIBILITY, Constants.DateTime.ON)
+    var showHijriDate: Boolean by boolPref(SHOW_HIJRI_DATE, true)
+
+    /** Days added to the calculated Hijri date, for places that start the month on another day. */
+    var hijriDateOffset: Int by intPref(HIJRI_DATE_OFFSET, 0)
     var swipeLeftEnabled: Boolean by boolPref(SWIPE_LEFT_ENABLED, true)
     var swipeRightEnabled: Boolean by boolPref(SWIPE_RIGHT_ENABLED, true)
 

@@ -62,7 +62,6 @@
     <string name="hide">Ukryj</string>
     <string name="status_bar">Pokaż pasek stanu</string>
     <string name="rename">Zmień nazwę</string>
-    <string name="show_date_time">Pokaż datę i godzinę</string>
     <string name="appearance">Wygląd</string>
     <string name="gestures">Gesty</string>
     <string name="theme_mode">Temat</string>
@@ -85,7 +84,6 @@
     <string name="copy">Kopiuj</string>
     <string name="close">Zamknij</string>
     <string name="date">Data</string>
-    <string name="date_only">Tylko data</string>
     <string name="bottom_on">Dół: włączony</string>
     <string name="bottom_off">Dół: wyłączone</string>
     <string name="please_set_sakina_as_default_first">Najpierw ustaw Sakinah Launcher jako domyślny program uruchamiający</string>

@@ -33,7 +33,6 @@
     <string name="hide">Скрыть</string>
     <string name="status_bar">Показывать строку состояния</string>
     <string name="rename">Переименовать</string>
-    <string name="show_date_time">Показывать дату и время</string>
     <string name="appearance">Оформление</string>
     <string name="gestures">Жесты</string>
     <string name="theme_mode">Тема</string>
@@ -58,7 +57,6 @@
     <string name="copy">Копировать</string>
     <string name="close">Закрыть</string>
     <string name="date">Дата</string>
-    <string name="date_only">Только дата</string>
     <string name="bottom_on">Внизу: Вкл</string>
     <string name="bottom_off">Внизу: Выкл</string>
     <string name="please_set_sakina_as_default_first">Сначала установите Sakinah Launcher в качестве лаунчера по умолчанию.</string>

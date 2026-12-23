@@ -33,7 +33,6 @@
     <string name="hide">Приховати</string>
     <string name="status_bar">Показувати рядок стану</string>
     <string name="rename">Перенайменувати</string>
-    <string name="show_date_time">Показувати дату та час</string>
     <string name="appearance">Поява</string>
     <string name="gestures">Жести</string>
     <string name="theme_mode">Тема</string>
@@ -58,7 +57,6 @@
     <string name="copy">Копіювати</string>
     <string name="close">Закрити</string>
     <string name="date">Дата</string>
-    <string name="date_only">Толільки дата</string>
     <string name="bottom_on">Внизу: Вкл</string>
     <string name="bottom_off">Внизу: Викл</string>
     <string name="please_set_sakina_as_default_first">Спочатку встановіть Sakinah Launcher як стандартний лаунчер.</string>

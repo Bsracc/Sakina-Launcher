@@ -14,7 +14,8 @@ Use these terms consistently across code, commits, and reviews.
   declares the `HOME` intent category in `AndroidManifest`; the user then picks it as the
   default. `isSakinaDefault()` and `isDefaultLauncher()` are equivalent checks for whether
   it is the current default.
-- **Home**: The main launcher screen (`HomeFragment`). Shows the clock/date, a short
+- **Home**: The main launcher screen (`HomeFragment`). Shows the clock, the date, the
+  Hijri date (each can be switched off), a short
   list of favourite apps, and reacts to swipe gestures. Backed by `MainViewModel`.
 - **App Drawer**: The full, searchable list of installed apps (`AppDrawerFragment` +
   `AppDrawerAdapter`). It omits hidden apps and, on Android 15+, shows private-space apps
@@ -89,6 +90,8 @@ Use these terms consistently across code, commits, and reviews.
 - **Offline location**: An entry in the built-in Indonesian coordinate table
   (`PrayerOfflineLocations`), used to compute Kemenag schedules. Labels that match nothing
   use Jakarta's coordinates.
+- **Hijri date**: Today in the Umm al-Qura calendar (`HijriDate`), shown on Home. The user can
+  move it a day either way (`Prefs.hijriDateOffset`) to match a local moon sighting.
 - **Dzikir / Dhikr**: Remembrance phrases in three sets (`DhikrPeriod`): morning (*dzikir
   pagi*), evening (*dzikir petang*) and after prayer. Content in `DhikrModels.kt`;
   presented in `DhikrPagerFragment` with a persisted tap counter per card.

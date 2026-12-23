@@ -35,7 +35,6 @@
     <string name="hide">Sembunyikan</string>
     <string name="status_bar">Tampilkan bilah status</string>
     <string name="rename">Ganti nama</string>
-    <string name="show_date_time">Tampilkan waktu tanggal</string>
     <string name="appearance">Penampilan</string>
     <string name="gestures">Gerakan</string>
     <string name="theme_mode">Mode tema</string>
@@ -59,7 +58,6 @@
     <string name="copy">Salin</string>
     <string name="close">Tutup</string>
     <string name="date">Tanggal</string>
-    <string name="date_only">Tanggal saja</string>
     <string name="bottom_on">Bawah: Nyala</string>
     <string name="bottom_off">Bawah: Mati</string>
     <string name="please_set_sakina_as_default_first">Silakan atur Sakinah Launcher sebagai peluncur default Anda terlebih dahulu</string>
@@ -282,4 +280,21 @@
     <plurals name="app_group_app_count">
         <item quantity="other">%1$d aplikasi</item>
     </plurals>
+    <string name="clock">Jam</string>
+    <string name="hijri_date">Tanggal Hijriah</string>
+    <string name="hijri_date_format" formatted="false">%1$d %2$s %3$d H</string>
+    <string-array name="hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabiul Awal</item>
+        <item>Rabiul Akhir</item>
+        <item>Jumadil Awal</item>
+        <item>Jumadil Akhir</item>
+        <item>Rajab</item>
+        <item>Syaban</item>
+        <item>Ramadhan</item>
+        <item>Syawal</item>
+        <item>Dzulqaidah</item>
+        <item>Dzulhijjah</item>
+    </string-array>
 </resources><!-- Indonesian -->

@@ -62,7 +62,6 @@
     <string name="hide">Sakla</string>
     <string name="status_bar">Durum çubuğunu göster</string>
     <string name="rename">Yeniden isimlendir</string>
-    <string name="show_date_time">Tarih ve saati göster</string>
     <string name="appearance">Görünüm</string>
     <string name="gestures">Hareket</string>
     <string name="theme_mode">Tema modu</string>
@@ -87,7 +86,6 @@
     <string name="copy">Kopyala</string>
     <string name="close">Kapat</string>
     <string name="date">Tarih</string>
-    <string name="date_only">Sadece tarih</string>
     <string name="bottom_on">Alt: Açık</string>
     <string name="bottom_off">Alt: Kapalı</string>
     <string name="please_set_sakina_as_default_first">Lütfen önce Sakinah Launcher\'ı varsayılan başlatıcınız olarak ayarlayın</string>

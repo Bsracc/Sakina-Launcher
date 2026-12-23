@@ -74,6 +74,17 @@
             android:paddingHorizontal="3dp"
             android:textSize="@dimen/date_size"
             tools:text="Thu, 30 Dec" />
+
+        <TextView
+            android:id="@+id/hijriDate"
+            style="@style/TextHomeClock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="3dp"
+            android:textSize="@dimen/date_size"
+            android:visibility="gone"
+            tools:text="28 Rajab 1448"
+            tools:visibility="visible" />
     </LinearLayout>
 
     <!-- Screen time-->
@@ -116,7 +127,7 @@
         android:id="@+id/homeAppsLayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="74dp"
+        android:layout_marginHorizontal="24dp"
         android:gravity="center_vertical"
         android:orientation="vertical"
         android:paddingVertical="@dimen/home_app_padding_vertical">

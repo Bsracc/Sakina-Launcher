@@ -32,7 +32,6 @@
     <string name="hide">Verbergen</string>
     <string name="status_bar">Statusbalk bovenaan</string>
     <string name="rename">Hernoemen</string>
-    <string name="show_date_time">Datum en tijd weergeven</string>
     <string name="appearance">Uiterlijk</string>
     <string name="gestures">Gebaren</string>
     <string name="theme_mode">Thema modus</string>
@@ -59,7 +58,6 @@
     <string name="copy">Kopiëren</string>
     <string name="close">Sluiten</string>
     <string name="date">Datum</string>
-    <string name="date_only">Alleen datum</string>
     <string name="bottom_on">Onder: Aan</string>
     <string name="bottom_off">Onder: Uit</string>
     <string name="please_set_sakina_as_default_first">Stel Sakinah Launcher eerst in als standaard</string>

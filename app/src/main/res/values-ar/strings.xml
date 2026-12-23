@@ -61,7 +61,6 @@
     <string name="hide">يخفي</string>
     <string name="status_bar">أظهر شريط الحالة</string>
     <string name="rename">إعادة تسمية</string>
-    <string name="show_date_time">إظهار التاريخ والوقت</string>
     <string name="appearance">المظهر</string>
     <string name="gestures">إيماءات</string>
     <string name="theme_mode">النمط</string>
@@ -84,7 +83,6 @@
     <string name="copy">ينسخ</string>
     <string name="close">يغلق</string>
     <string name="date">تاريخ</string>
-    <string name="date_only">التاريخ فقط</string>
     <string name="bottom_on">المحاذاة ﻷسفل</string>
     <string name="bottom_off">المحاذاة ﻷعلى</string>
     <string name="please_set_sakina_as_default_first">يرجى تعيين Sakinah Launcher كمشغل افتراضي أولاً</string>
@@ -223,4 +221,21 @@
     </plurals>
     <string name="export_config_failed">تعذّر تصدير الإعدادات</string>
     <string name="import_config_no_picker">تعذّر فتح منتقي الملفات</string>
+    <string name="clock">الساعة</string>
+    <string name="hijri_date">التاريخ الهجري</string>
+    <string name="hijri_date_format" formatted="false">%1$d %2$s %3$d هـ</string>
+    <string-array name="hijri_months">
+        <item>محرم</item>
+        <item>صفر</item>
+        <item>ربيع الأول</item>
+        <item>ربيع الآخر</item>
+        <item>جمادى الأولى</item>
+        <item>جمادى الآخرة</item>
+        <item>رجب</item>
+        <item>شعبان</item>
+        <item>رمضان</item>
+        <item>شوال</item>
+        <item>ذو القعدة</item>
+        <item>ذو الحجة</item>
+    </string-array>
 </resources>

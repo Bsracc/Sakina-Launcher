@@ -18,9 +18,11 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
+import androidx.core.view.children
 import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
@@ -33,6 +35,7 @@ import app.sakinalauncher.data.AppModel
 import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.NotePanelMode
 import app.sakinalauncher.data.Prefs
+import app.sakinalauncher.data.muslim.HijriDate
 import app.sakinalauncher.databinding.FragmentHomeBinding
 import app.sakinalauncher.helper.appUsagePermissionGranted
 import app.sakinalauncher.helper.FontHelper
@@ -53,6 +56,7 @@ import app.sakinalauncher.listener.ViewSwipeTouchListener
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.ceil
 
 class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener {
 
@@ -278,12 +282,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         val verticalGravity = if (prefs.homeBottomAlignment) Gravity.BOTTOM else Gravity.CENTER_VERTICAL
         binding.homeAppsLayout.gravity = horizontalGravity or verticalGravity
         binding.dateTimeLayout.gravity = horizontalGravity
-        // Landscape XML uses wrap_content + layout_gravity; update parent gravity so
-        // start/end alignment actually moves the clock block across the screen.
-        (binding.dateTimeLayout.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
-            lp.gravity = Gravity.TOP or horizontalGravity
-            binding.dateTimeLayout.layoutParams = lp
-        }
+        if (isLandscape()) placeSideBySide(horizontalGravity)
         binding.homeApp1.gravity = horizontalGravity
         binding.homeApp2.gravity = horizontalGravity
         binding.homeApp3.gravity = horizontalGravity
@@ -297,19 +296,28 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
     }
 
     private fun populateDateTime() {
-        binding.dateTimeLayout.isVisible = prefs.dateTimeVisibility != Constants.DateTime.OFF
+        val now = System.currentTimeMillis()
         binding.clock.isVisible = Constants.DateTime.isTimeVisible(prefs.dateTimeVisibility)
         binding.date.isVisible = Constants.DateTime.isDateVisible(prefs.dateTimeVisibility)
+        binding.hijriDate.isVisible = prefs.showHijriDate
 
-        reusableDate.time = System.currentTimeMillis()
-        var dateText = dateFormat.format(reusableDate)
+        reusableDate.time = now
+        binding.date.text = dateFormat.format(reusableDate).replace(".,", ",")
+        if (prefs.showHijriDate)
+            binding.hijriDate.text = HijriDate.of(now, prefs.hijriDateOffset).label(resources)
 
         if (!prefs.showStatusBar) {
             val battery = batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 0
-            if (battery > 0)
-                dateText = getString(R.string.day_battery, dateText, battery)
+            val line = listOf(binding.date, binding.hijriDate).firstOrNull { it.isVisible }
+            if (battery > 0 && line != null)
+                line.text = getString(R.string.day_battery, line.text, battery)
         }
-        binding.date.text = dateText.replace(".,", ",")
+        dateTimeBlockChanged()
+    }
+
+    private fun dateTimeBlockChanged() {
+        binding.dateTimeLayout.isVisible = binding.dateTimeLayout.children.any { it.isVisible }
+        fitHome()
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -319,10 +327,12 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         viewModel.getTodaysScreenTime()
         binding.tvScreenTime.visibility = View.VISIBLE
 
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val horizontalMargin = if (isLandscape) 64.dpToPx() else 10.dpToPx()
+        val isLandscape = isLandscape()
+        val horizontalMargin = if (isLandscape) 17.dpToPx() else 10.dpToPx()
+        // Portrait puts these lines across from the clock; in landscape the apps are there.
+        val side = if ((prefs.homeAlignment == Gravity.END) == isLandscape) Gravity.END else Gravity.START
         // Base offset below the clock block. With large system font scales the clock
-        // (60sp + date) grows past this offset, so placeScreenTimeBelowClock() re-anchors
+        // (60sp + date) grows past this offset, so fitHome() re-anchors
         // the meta lines under the measured clock height instead of overlapping it.
         val marginTop = if (isLandscape) {
             if (prefs.dateTimeVisibility == Constants.DateTime.DATE_ONLY) 36.dpToPx() else 56.dpToPx()
@@ -336,11 +346,10 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
             topMargin = marginTop
             marginStart = horizontalMargin
             marginEnd = horizontalMargin
-            gravity = if (prefs.homeAlignment == Gravity.END) Gravity.START else Gravity.END
+            gravity = side
         }
         binding.tvScreenTime.layoutParams = params
         binding.tvScreenTime.setPadding(10.dpToPx())
-        placeScreenTimeBelowClock(marginTop, horizontalMargin)
 
         // B2: daily screen-time goal progress line (shown only when a goal is set)
         val goalMinutes = prefs.dailyScreenTimeGoalMinutes
@@ -361,7 +370,7 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
                     topMargin = marginTop + 36.dpToPx()
                     marginStart = horizontalMargin
                     marginEnd = horizontalMargin
-                    gravity = if (prefs.homeAlignment == Gravity.END) Gravity.START else Gravity.END
+                    gravity = side
                 }
                 binding.tvScreenTimeGoal.layoutParams = goalParams
                 binding.tvScreenTimeGoal.setPadding(10.dpToPx(), 0, 10.dpToPx(), 6.dpToPx())
@@ -369,34 +378,59 @@ class HomeFragment : Fragment(), View.OnClickListener, View.OnLongClickListener 
         } else {
             binding.tvScreenTimeGoal.visibility = View.GONE
         }
+        fitHome()
     }
 
     /**
-     * Re-anchors the screen-time meta lines below the measured clock block. The XML
-     * defaults (72dp / 108dp) assume the default font scale; at larger scales the
-     * 60sp clock outgrows them and the meta lines would overlap the clock text. This
-     * waits for one layout pass, reads the real clock bottom, and only bumps the
-     * offset when the clock is taller than the base offset (never the reverse, so the
-     * normal look is untouched).
+     * Makes everything on Home fit. In portrait the screen-time lines and the apps start
+     * below the clock and date block, which grows with the text size and with every line
+     * switched on. If the apps then need more height than is left, their rows move closer
+     * together. A Home that already fits is untouched.
      */
-    private fun placeScreenTimeBelowClock(baseMarginTop: Int, horizontalMargin: Int) {
-        binding.dateTimeLayout.doOnLayout { dt ->
-            if (dt.visibility != View.VISIBLE) return@doOnLayout
-            val clockBottom = dt.top + dt.height
-            val neededTop = clockBottom + 12.dpToPx()
-            if (neededTop <= baseMarginTop) return@doOnLayout
-            val params = binding.tvScreenTime.layoutParams as FrameLayout.LayoutParams
-            if (params.topMargin < neededTop) {
-                params.topMargin = neededTop
-                binding.tvScreenTime.layoutParams = params
-            }
-            val goalParams = binding.tvScreenTimeGoal.layoutParams as? FrameLayout.LayoutParams
-            if (goalParams != null && binding.tvScreenTimeGoal.visibility == View.VISIBLE) {
-                if (goalParams.topMargin < neededTop + 36.dpToPx()) {
-                    goalParams.topMargin = neededTop + 36.dpToPx()
-                    binding.tvScreenTimeGoal.layoutParams = goalParams
+    private fun fitHome() {
+        binding.mainLayout.doOnLayout {
+            val binding = _binding ?: return@doOnLayout
+            val block = binding.dateTimeLayout
+            val blockBottom = if (block.isVisible) block.bottom else 0
+            listOf(
+                binding.tvScreenTime to blockBottom + 12.dpToPx(),
+                binding.tvScreenTimeGoal to blockBottom + 48.dpToPx(),
+            ).forEach { (line, top) ->
+                val params = line.layoutParams as FrameLayout.LayoutParams
+                if (line.isVisible && params.topMargin < top) {
+                    params.topMargin = top
+                    line.layoutParams = params
                 }
             }
+
+            val list = binding.homeAppsLayout
+            val apps = list.children.filter { it.isVisible }.toList()
+            if (apps.isEmpty()) return@doOnLayout
+            val top = if (isLandscape()) list.paddingTop else maxOf(list.paddingTop, blockBottom)
+            if (apps.first().top < top) list.updatePadding(top = top)
+            // Not the sum of the heights: rows that run out of room are measured flat.
+            val missing = apps.first().height * apps.size - (list.height - top - list.paddingBottom)
+            if (missing > 0) {
+                val rowPadding = apps.first().paddingTop - ceil(missing / (2f * apps.size)).toInt()
+                apps.forEach { it.updatePadding(top = maxOf(rowPadding, 4.dpToPx()), bottom = maxOf(rowPadding, 4.dpToPx())) }
+            }
+        }
+    }
+
+    private fun isLandscape() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    /** Landscape is too low to stack them: the clock takes one half and the apps the other. */
+    private fun placeSideBySide(horizontalGravity: Int) {
+        val clockSide = if (horizontalGravity == Gravity.END) Gravity.END else Gravity.START
+        val appsSide = if (clockSide == Gravity.END) Gravity.START else Gravity.END
+        listOf(
+            binding.dateTimeLayout to (Gravity.TOP or clockSide),
+            binding.homeAppsLayout to appsSide,
+        ).forEach { (view, side) ->
+            val params = view.layoutParams as FrameLayout.LayoutParams
+            params.width = resources.displayMetrics.widthPixels / 2 - params.marginStart - params.marginEnd
+            params.gravity = side
+            view.layoutParams = params
         }
     }
 

@@ -248,7 +248,7 @@ change is most likely to show up:
 | Surface | How to reach it | What to look for |
 | --- | --- | --- |
 | App drawer | Swipe up on home | Rows scroll cleanly; long-press opens the menu; rename, hide, unhide, search all work |
-| Settings pickers | Long-press home | Each row expands its inline picker (apps count, date/time, alignment, theme, text size, gestures) |
+| Settings pickers | Long-press home | Each row expands its inline picker (apps count, alignment, theme, text size, gestures) |
 | Productive panel | Swipe left/right (per your gesture setting) | Notes / Todo / Timer / Widgets tabs switch without the widget rebuilding or flickering |
 | Widget tab | Productive → Widgets | Add, long-press to edit, drag-resize, reorder, remove; the size survives leaving and returning |
 | Muslim Center | Swipe left/right (per your gesture setting) | Prayer card populates offline; dzikir reader tabs and paging work |

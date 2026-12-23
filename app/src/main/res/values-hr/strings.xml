@@ -32,7 +32,6 @@
     <string name="hide">Sakrij</string>
     <string name="status_bar">Prikaži statusnu traku</string>
     <string name="rename">Preimenuj</string>
-    <string name="show_date_time">Prikaži datum i vrijeme</string>
     <string name="appearance">Izgled</string>
     <string name="gestures">Geste</string>
     <string name="theme_mode">Tema</string>
@@ -57,7 +56,6 @@
     <string name="copy">Kopiraj</string>
     <string name="close">Zatvori</string>
     <string name="date">Datum</string>
-    <string name="date_only">Samo datum</string>
     <string name="bottom_on">Dno: uklj.</string>
     <string name="bottom_off">Dno: isklj.</string>
     <string name="please_set_sakina_as_default_first">Prvo postavite Sakinah Launcher kao zadani pokretač</string>
