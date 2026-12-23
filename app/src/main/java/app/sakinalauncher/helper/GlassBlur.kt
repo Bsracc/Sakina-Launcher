@@ -1,6 +1,8 @@
 package app.sakinalauncher.helper
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.View
 import android.view.Window
@@ -82,13 +84,15 @@ object GlassBlur {
     }
 
     /**
-     * Turns a dialog's [card] into glass over the blurred screen behind it, and follows the
-     * system's blur setting while the dialog is up. Without blur the text behind would show
-     * through glass, so the card then keeps the near-opaque background from its layout.
+     * Makes a dialog glass, and follows the system's blur setting while it is up. Only the
+     * dialog itself is blurred: its window must be exactly the size of its [card], and the
+     * screen around it stays sharp. A full-screen dialog has no card and blurs everything.
      *
-     * Call before the dialog is shown. [card] is null for a full-screen dialog that has none.
+     * Without blur the text behind would show through glass, so the card then keeps the
+     * near-opaque background from its layout. Call before the dialog is shown.
      */
     fun frostDialog(window: Window, card: View?) {
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window.setDimAmount(DIALOG_DIM)
         if (isSupported) followBlurSetting(window, card)
     }
@@ -97,16 +101,21 @@ object GlassBlur {
     private fun followBlurSetting(window: Window, card: View?) {
         val windowManager = window.context.getSystemService(WindowManager::class.java) ?: return
         val solid = card?.background
-        val glass = card?.let { ResourcesCompat.getDrawable(it.resources, R.drawable.bg_dialog_glass, it.context.theme) }
         val glassDim = ResourcesCompat.getFloat(window.context.resources, R.dimen.dialog_glass_dim)
-        // Only what is behind the window: a background blur would frost the window's square
-        // corners outside the rounded card.
         val apply = Consumer<Boolean> { blurred ->
-            card?.background = if (blurred) glass else solid
-            window.attributes = window.attributes.apply {
-                blurBehind(window.context, blurred)
-                dimAmount = if (blurred) glassDim else DIALOG_DIM
+            if (card == null) {
+                window.attributes = window.attributes.apply { blurBehind(window.context, blurred) }
+            } else {
+                // The system rounds the blur to the corners of the window's own background, so
+                // the glass has to be drawn there and not by the card.
+                card.background = if (blurred) null else solid
+                window.setBackgroundDrawable(
+                    if (blurred) ResourcesCompat.getDrawable(card.resources, R.drawable.bg_dialog_glass, card.context.theme)
+                    else ColorDrawable(Color.TRANSPARENT)
+                )
+                window.setBackgroundBlurRadius(if (blurred) dialogRadius(window.context) else 0)
             }
+            window.setDimAmount(if (blurred) glassDim else DIALOG_DIM)
         }
         apply.accept(windowManager.isCrossWindowBlurEnabled)
         window.decorView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -118,9 +127,12 @@ object GlassBlur {
         })
     }
 
+    private fun dialogRadius(context: Context) =
+        (RADIUS_DIALOG_DP * context.resources.displayMetrics.density).toInt()
+
     /**
-     * [frostDialog] for a popup added straight to the window manager with [params]. Call
-     * before adding it. The popup keeps the look it starts with.
+     * Glass for a full-screen popup added straight to the window manager with [params], which
+     * can only blur everything behind it. Call before adding it; it keeps the look it starts with.
      */
     fun frostPopup(params: WindowManager.LayoutParams, card: View) {
         if (!isSupported) return
@@ -134,7 +146,7 @@ object GlassBlur {
     private fun WindowManager.LayoutParams.blurBehind(context: Context, on: Boolean) {
         val flag = WindowManager.LayoutParams.FLAG_BLUR_BEHIND
         flags = if (on) flags or flag else flags and flag.inv()
-        blurBehindRadius = if (on) (RADIUS_DIALOG_DP * context.resources.displayMetrics.density).toInt() else 0
+        blurBehindRadius = if (on) dialogRadius(context) else 0
     }
 
     @RequiresApi(Build.VERSION_CODES.S)

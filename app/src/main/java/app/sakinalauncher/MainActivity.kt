@@ -38,6 +38,7 @@ import app.sakinalauncher.data.Constants
 import app.sakinalauncher.data.NotePanelMode
 import app.sakinalauncher.data.Prefs
 import app.sakinalauncher.databinding.ActivityMainBinding
+import app.sakinalauncher.helper.messageDialog
 import app.sakinalauncher.helper.AppDialog
 import app.sakinalauncher.helper.MindfulLaunchHelper
 import app.sakinalauncher.helper.getColorFromAttr
@@ -74,6 +75,7 @@ class MainActivity : AppCompatActivity() {
     private var timerJob: Job? = null
     private var wallpaperLoadJob: Job? = null
     private var mindfulCountdown: Dialog? = null
+    private var messageDialog: Dialog? = null
     private var launcherRequestedAt = 0L
 
     /** Cached default-launcher answer — see [isDefaultLauncherCached]. */
@@ -134,8 +136,6 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         // if you want other system/activity level handling
                     }
-                } else {
-                    binding.messageLayout.visibility = View.GONE
                 }
             }
         }
@@ -149,7 +149,6 @@ class MainActivity : AppCompatActivity() {
             viewModel.resetLauncherLiveData.call()
         }
 
-        initClickListeners()
         initObservers(viewModel)
         viewModel.getAppList()
         setupOrientation()
@@ -253,12 +252,6 @@ class MainActivity : AppCompatActivity() {
     private fun isNightConfig(config: Configuration): Boolean =
         config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    private fun initClickListeners() {
-        binding.ivClose.setOnClickListener {
-            binding.messageLayout.visibility = View.GONE
-        }
-    }
-
     private fun initObservers(viewModel: MainViewModel) {
         viewModel.resetLauncherLiveData.observe(this) {
             if (isDefaultLauncher() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
@@ -286,21 +279,13 @@ class MainActivity : AppCompatActivity() {
         }
         viewModel.screenTimeGoalEvent.observe(this) {
             it?.let { message ->
-                binding.tvTitle.text = getString(R.string.screen_time_goal)
-                binding.tvMessage.text = message
-                binding.tvAction.text = getString(R.string.okay)
-                binding.tvAction.setOnClickListener {
-                    binding.messageLayout.visibility = View.GONE
-                }
-                binding.messageLayout.visibility = View.VISIBLE
+                showMessageDialog(getString(R.string.screen_time_goal), message, R.string.okay) {}
             }
         }
         viewModel.showDialog.observe(this) {
             when (it) {
                 Constants.Dialog.ABOUT -> {
-                    showMessageDialog(R.string.about_title, R.string.about_message, R.string.okay) {
-                        binding.messageLayout.visibility = View.GONE
-                    }
+                    showMessageDialog(R.string.about_title, R.string.about_message, R.string.okay) {}
                 }
 
                 Constants.Dialog.WALLPAPER -> {
@@ -364,15 +349,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showMessageDialog(title: Int, message: Int, action: Int, clickListener: () -> Unit) {
-        binding.tvTitle.text = getString(title)
-        binding.tvMessage.text = getString(message)
-        binding.tvAction.text = getString(action)
-        binding.tvAction.setOnClickListener {
-            clickListener()
-            binding.messageLayout.visibility = View.GONE
-        }
-        binding.messageLayout.visibility = View.VISIBLE
+    private fun showMessageDialog(title: Int, message: Int, action: Int, onAction: () -> Unit) =
+        showMessageDialog(getString(title), getString(message), action, onAction)
+
+    private fun showMessageDialog(title: String, message: String, action: Int, onAction: () -> Unit) {
+        messageDialog?.dismiss()
+        val onlyDismisses = action == R.string.okay || action == R.string.cheers
+        messageDialog = messageDialog(title, message, getString(action), closable = !onlyDismisses, onAction)
+            .also { it.show() }
     }
 
     private fun checkForMessages() {
@@ -463,7 +447,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun backToHomeScreen() {
         if (viewModel.isPrivateSpaceToggling) return
-        binding.messageLayout.visibility = View.GONE
+        messageDialog?.dismiss()
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)
     }
@@ -625,6 +609,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        messageDialog?.dismiss()
         profileReceiver?.let {
             try {
                 unregisterReceiver(it)

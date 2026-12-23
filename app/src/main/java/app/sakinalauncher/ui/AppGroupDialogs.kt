@@ -16,10 +16,8 @@ import android.widget.ListView
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatEditText
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -215,11 +213,6 @@ class AppGroupDialogs(private val fragment: Fragment, private val prefs: Prefs) 
         })
 
         val choiceDialog = AppDialog.create(context, view, matchHeight = true)
-        // Keep Save above the keyboard while searching.
-        ViewCompat.setOnApplyWindowInsetsListener(view) { root, insets ->
-            root.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
-            insets
-        }
         positive.setOnClickListener {
             val members = selected.map { it.toGroupMember() } + unavailable
             if (members.isEmpty()) {

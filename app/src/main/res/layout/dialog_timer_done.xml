@@ -3,7 +3,8 @@
   Timer "time's up" modal — full-screen blocking popup.
 
   Design language (PUSAT MUSLIM signature):
-   - Full-screen glass scrim: the popup owns the screen until dismissed.
+   - Over other apps TimerService adds a full-screen scrim: the popup owns the screen
+     until dismissed. In the launcher it is a dialog.
    - Ring icon: the mindful countdown ring motif, reused as the identity mark —
      the single circular glyph that this launcher's timer moments share.
    - One glass sheet card, centered, with generous radius + hairline (same
@@ -14,8 +15,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_glass_scrim">
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:id="@+id/dialogCard"

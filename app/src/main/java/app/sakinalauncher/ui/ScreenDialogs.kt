@@ -6,6 +6,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import app.sakinalauncher.helper.AppDialog
+import app.sakinalauncher.helper.messageDialog
 import app.sakinalauncher.helper.showAppListDialog
 
 /**
@@ -26,6 +27,15 @@ fun Fragment.showScreenListDialog(
     options: List<CharSequence>,
     onSelected: (Int) -> Unit,
 ): Dialog = requireContext().showAppListDialog(title, options, onSelected = onSelected)
+    .also { closeWithScreen(it) }
+
+/** [messageDialog] with a Close button, closed together with this screen like [screenDialog]. */
+fun Fragment.screenMessageDialog(
+    title: CharSequence,
+    message: CharSequence,
+    action: CharSequence,
+    onAction: () -> Unit,
+): Dialog = requireContext().messageDialog(title, message, action, closable = true, onAction)
     .also { closeWithScreen(it) }
 
 private fun Fragment.closeWithScreen(dialog: Dialog) {

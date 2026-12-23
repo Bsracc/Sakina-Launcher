@@ -213,7 +213,9 @@ class TimerService : Service() {
         positive.setText(R.string.timer_overlay_add)
         negative.setText(R.string.timer_overlay_close)
 
-        // Full-screen modal: the scrim (layout background) owns the screen and
+        view.setBackgroundResource(R.drawable.bg_glass_scrim)
+
+        // Full-screen modal: the scrim (background) owns the screen and
         // blocks touches outside the card until the user picks Add time / Close.
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,

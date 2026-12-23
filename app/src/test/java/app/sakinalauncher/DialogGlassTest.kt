@@ -1,9 +1,9 @@
 package app.sakinalauncher
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.RenderNode
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
@@ -13,8 +13,13 @@ import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.isVisible
+import androidx.lifecycle.ViewModelProvider
+import app.sakinalauncher.data.Constants
+import app.sakinalauncher.helper.AppDialog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.AfterClass
 import org.junit.BeforeClass
@@ -65,13 +70,22 @@ class SwitchableBlur {
 class DialogGlassTest : LauncherFlowTest() {
 
     companion object {
+        private val systemBlur = Class.forName("android.view.CrossWindowBlurListeners")
+
         /** One object per process: another test class may have made it without the shadow. */
         @BeforeClass
+        @JvmStatic
+        fun giveTheDeviceBlur() {
+            ReflectionHelpers.setStaticField(systemBlur, "sInstance", null)
+            ReflectionHelpers.setStaticField(systemBlur, "CROSS_WINDOW_BLUR_SUPPORTED", true)
+        }
+
         @AfterClass
         @JvmStatic
-        fun forgetSystemBlur() = ReflectionHelpers.setStaticField(
-            Class.forName("android.view.CrossWindowBlurListeners"), "sInstance", null
-        )
+        fun takeItAway() {
+            ReflectionHelpers.setStaticField(systemBlur, "sInstance", null)
+            ReflectionHelpers.setStaticField(systemBlur, "CROSS_WINDOW_BLUR_SUPPORTED", false)
+        }
     }
 
     private fun openFontChoices(blur: Boolean) {
@@ -83,48 +97,92 @@ class DialogGlassTest : LauncherFlowTest() {
         settle()
     }
 
-    private fun blurBehind() = dialog().window!!.attributes.run {
-        if (flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND != 0) blurBehindRadius else 0
+    private fun card() = dialog().findViewById<View>(R.id.dialogCard)
+
+    /** The glass is the window's background, so the card must not paint one over it. */
+    private fun assertGlass() {
+        assertTrue(ReflectionHelpers.getField<Int>(dialog().window, "mBackgroundBlurRadius") > 0)
+        assertNull(card().background)
+        assertScreenAroundIsSharp()
     }
 
-    private fun cardAlpha(): Int {
-        val card = dialog().findViewById<View>(R.id.dialogCard).background as GradientDrawable
-        return Color.alpha(card.color!!.defaultColor)
+    private fun assertSolid() {
+        assertEquals(0, ReflectionHelpers.getField<Int>(dialog().window, "mBackgroundBlurRadius"))
+        val alpha = Color.alpha((card().background as GradientDrawable).color!!.defaultColor)
+        assertTrue("alpha $alpha", alpha > 230)
     }
+
+    private fun assertScreenAroundIsSharp() =
+        assertEquals(0, dialog().window!!.attributes.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
 
     @Test
     fun dialogIsGlassWhenTheSystemCanBlur() {
         openFontChoices(blur = true)
-        assertTrue(blurBehind() > 0)
-        assertTrue("alpha ${cardAlpha()}", cardAlpha() < 200)
+        assertGlass()
     }
 
     @Test
     fun dialogStaysNearOpaqueWithoutBlur() {
         openFontChoices(blur = false)
-        assertEquals(0, blurBehind())
-        assertTrue("alpha ${cardAlpha()}", cardAlpha() > 230)
+        assertSolid()
     }
 
     @Test
     fun openDialogFollowsTheBlurSetting() {
         openFontChoices(blur = true)
         SwitchableBlur.switchTo(false)
-        assertEquals(0, blurBehind())
-        assertTrue(cardAlpha() > 230)
+        assertSolid()
 
         SwitchableBlur.switchTo(true)
-        assertTrue(blurBehind() > 0)
-        assertTrue(cardAlpha() < 200)
+        assertGlass()
     }
 
     @Test
     fun closedDialogStopsListening() {
         openFontChoices(blur = true)
-        assertEquals(1, SwitchableBlur.listeners.size)
+        assertTrue(SwitchableBlur.listeners.isNotEmpty())
         dialog().dismiss()
         settle()
         assertEquals(0, SwitchableBlur.listeners.size)
+    }
+
+    /** The blur fills the window, so a tall dialog's window may not reach past its card. */
+    @Test
+    fun tallDialogIsOnlyAsLargeAsItsCard() {
+        SwitchableBlur.reset(true)
+        val view = activity.layoutInflater.inflate(R.layout.dialog_group_apps, null)
+        val dialog = AppDialog.create(activity, view, matchHeight = true)
+        dialog.show()
+        settle()
+        assertGlass()
+        val screen = activity.resources.displayMetrics
+        assertTrue(dialog.window!!.attributes.width in 1 until screen.widthPixels)
+        assertTrue(dialog.window!!.attributes.height in 1 until screen.heightPixels)
+        val margins = card().layoutParams as ViewGroup.MarginLayoutParams
+        assertEquals(0, margins.leftMargin + margins.topMargin + margins.rightMargin + margins.bottomMargin)
+    }
+
+    @Test
+    fun aboutIsAGlassDialogThatHomeCloses() {
+        SwitchableBlur.reset(true)
+        ViewModelProvider(activity)[MainViewModel::class.java].showDialog.value = Constants.Dialog.ABOUT
+        settle()
+        assertGlass()
+        val open = dialog()
+        controller.newIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+        settle()
+        assertFalse(open.isShowing)
+    }
+
+    @Test
+    fun accessibilityNoticeIsAGlassDialog() {
+        SwitchableBlur.reset(true)
+        navController().navigate(R.id.settingsFragment)
+        settle()
+        activity.findViewById<View>(R.id.toggleLock).performClick()
+        settle()
+        assertGlass()
+        assertTrue(dialog().findViewById<View>(R.id.dialogLink).isVisible)
     }
 
     @Test
@@ -150,39 +208,6 @@ class DialogGlassTest : LauncherFlowTest() {
                 assertContrast(4.5, themeColor(context, R.attr.primaryColorTrans80), it)
             }
         }
-    }
-
-    @Test
-    fun messageCardOverHomeIsGlass() = assertOverlayFrosts(
-        activity.findViewById(R.id.messageLayout), activity.findViewById(R.id.nav_host_fragment)
-    )
-
-    @Test
-    fun accessibilityCardInSettingsIsGlass() {
-        navController().navigate(R.id.settingsFragment)
-        settle()
-        assertOverlayFrosts(activity.findViewById(R.id.accessibilityLayout), activity.findViewById(R.id.scrollView))
-    }
-
-    private fun assertOverlayFrosts(overlay: ViewGroup, behind: View) {
-        overlay.visibility = View.VISIBLE
-        settle()
-        assertTrue(hasEffect(behind))
-        val card = overlay.getChildAt(0).background as GradientDrawable
-        assertTrue(Color.alpha(card.color!!.defaultColor) < 200)
-
-        // Reading the effect removed it, so show the card again before hiding it.
-        overlay.visibility = View.GONE
-        overlay.visibility = View.VISIBLE
-        overlay.visibility = View.GONE
-        settle()
-        assertFalse(hasEffect(behind))
-    }
-
-    /** Views have no getter for it; the node reports whether removing it changed anything. Removes it. */
-    private fun hasEffect(view: View): Boolean {
-        val node = ReflectionHelpers.getField<RenderNode>(view, "mRenderNode")
-        return node.setRenderEffect(null)
     }
 
     /** Blur leaves flat colour, so black and white are the two ends of what can be behind. */

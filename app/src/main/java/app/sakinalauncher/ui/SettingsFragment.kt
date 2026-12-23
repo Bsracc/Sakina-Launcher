@@ -276,9 +276,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
                 binding.textSizesLayout.visibility = View.VISIBLE
                 showTextSizeRow(false)
             }
-            R.id.actionAccessibility -> openAccessibilityService()
-            R.id.closeAccessibility -> toggleAccessibilityVisibility(false)
-            R.id.notWorking -> requireContext().openUrl(Constants.URL_DOUBLE_TAP)
 
             R.id.tvGestures -> binding.flSwipeDown.visibility = View.VISIBLE
 
@@ -396,9 +393,6 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
         binding.themeDark.setOnClickListener(this)
         binding.themeSystem.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
-        binding.actionAccessibility.setOnClickListener(this)
-        binding.closeAccessibility.setOnClickListener(this)
-        binding.notWorking.setOnClickListener(this)
 
         binding.maxApps0.setOnClickListener(this)
         binding.maxApps1.setOnClickListener(this)
@@ -546,17 +540,25 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
             prefs.lockModeOn = isAdmin
     }
 
-    private fun toggleAccessibilityVisibility(show: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-            binding.notWorking.visibility = View.VISIBLE
-        if (isAccessServiceEnabled(requireContext()))
-            binding.actionAccessibility.text = getString(R.string.disable)
-        binding.accessibilityLayout.isVisible = show
-        binding.scrollView.animateAlpha(if (show) 0.5f else 1f)
+    private fun showAccessibilityDialog() {
+        val action = if (isAccessServiceEnabled(requireContext())) R.string.disable else R.string.enable
+        val dialog = screenMessageDialog(
+            getString(R.string.double_tap_lock),
+            getString(R.string.accessibility_disclosure),
+            getString(action),
+            onAction = ::openAccessibilityService,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            dialog.findViewById<TextView>(R.id.dialogLink).apply {
+                isVisible = true
+                setText(R.string.not_working)
+                setOnClickListener { requireContext().openUrl(Constants.URL_DOUBLE_TAP) }
+            }
+        }
+        dialog.show()
     }
 
     private fun openAccessibilityService() {
-        toggleAccessibilityVisibility(false)
         // prefs.lockModeOn = true
         populateLockSettings()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
@@ -566,7 +568,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
     private fun toggleLockMode() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             if (!prefs.lockModeOn && !isAccessServiceEnabled(requireContext())) {
-                toggleAccessibilityVisibility(true)
+                showAccessibilityDialog()
                 return
             }
             prefs.lockModeOn = !prefs.lockModeOn
@@ -1060,7 +1062,7 @@ class SettingsFragment : Fragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun toggleHomeButtonRecents() {
         if (!prefs.homeButtonShowRecents && !isAccessServiceEnabled(requireContext())) {
-            toggleAccessibilityVisibility(true)
+            showAccessibilityDialog()
             return
         }
         prefs.homeButtonShowRecents = !prefs.homeButtonShowRecents

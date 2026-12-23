@@ -2,20 +2,22 @@ package app.sakinalauncher.helper
 
 import android.app.Dialog
 import android.content.Context
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.util.DisplayMetrics
+import android.util.Size
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.RequiresApi
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import app.sakinalauncher.R
@@ -47,6 +49,7 @@ object AppDialog {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(contentView)
 
+        val card = contentView.findViewById<View>(R.id.dialogCard)
         val screenW = screenWidthPx(context)
         // Explicit scale: map 70/80/90/100% faithfully. No high floor that collapses steps.
         val cardWidthPx: Int? = when {
@@ -62,23 +65,34 @@ object AppDialog {
         }
 
         dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             @Suppress("DEPRECATION")
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            GlassBlur.frostDialog(this, contentView.findViewById(R.id.dialogCard))
+            GlassBlur.frostDialog(this, card)
         }
 
-        if (!matchHeight) {
-            ViewCompat.setOnApplyWindowInsetsListener(contentView) { view, insets ->
-                val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-                view.updatePadding(bottom = ime)
-                insets
-            }
+        ViewCompat.setOnApplyWindowInsetsListener(contentView) { view, insets ->
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            view.updatePadding(bottom = ime)
+            insets
         }
+
+        // Only where the window itself is glass; before Android 12 a tall dialog covers the
+        // screen and its card has margins.
+        val tallSize = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && matchHeight && card != null) {
+            // By default the keyboard would cover this window without telling it. Asking for
+            // the system bars only makes the keyboard arrive as an inset, handled above.
+            dialog.window?.let {
+                it.attributes = it.attributes.apply { fitInsetsTypes = WindowInsets.Type.systemBars() }
+            }
+            takeCardSize(context, card)
+        } else null
+        // A tall dialog used to cover the screen, so a tap beside its card did nothing.
+        if (matchHeight) dialog.setCanceledOnTouchOutside(false)
 
         fun applyChrome() {
-            applyWindowSize(dialog, matchHeight, cardWidthPx)
+            if (tallSize != null) dialog.window?.setLayout(tallSize.width, tallSize.height)
+            else applyWindowSize(dialog, matchHeight, cardWidthPx)
             if (cardWidthPx != null && !matchHeight) {
                 applyCenteredCard(contentView, cardWidthPx)
             }
@@ -98,6 +112,17 @@ object AppDialog {
         applyChrome()
 
         return dialog
+    }
+
+    /** The size a tall dialog's card has on screen, from its margins, which move to the window. */
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun takeCardSize(context: Context, card: View): Size {
+        val params = card.layoutParams as ViewGroup.MarginLayoutParams
+        val width = screenWidthPx(context) - params.leftMargin - params.rightMargin
+        val height = if (params.height == ViewGroup.LayoutParams.WRAP_CONTENT) params.height
+        else usableHeightPx(context) - params.topMargin - params.bottomMargin
+        params.setMargins(0, 0, 0, 0)
+        return Size(width, height)
     }
 
     private fun applyWindowSize(dialog: Dialog, matchHeight: Boolean, fixedWidthPx: Int?) {
@@ -191,6 +216,16 @@ object AppDialog {
         }
     }
 
+    /** Screen height without the system bars. */
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun usableHeightPx(context: Context): Int {
+        val metrics = context.getSystemService(WindowManager::class.java).currentWindowMetrics
+        val bars = metrics.windowInsets.getInsetsIgnoringVisibility(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+        )
+        return metrics.bounds.height() - bars.top - bars.bottom
+    }
+
     private fun dp(context: Context, value: Int): Int {
         return (value * context.resources.displayMetrics.density).roundToInt()
     }
@@ -221,5 +256,40 @@ fun Context.showAppListDialog(
         container.addView(row)
     }
     dialog.show()
+    return dialog
+}
+
+/**
+ * A message with one [action], not shown yet. With [closable] there is also a Close button,
+ * for an action that does more than dismiss. Both buttons close the dialog.
+ */
+fun Context.messageDialog(
+    title: CharSequence,
+    message: CharSequence,
+    action: CharSequence,
+    closable: Boolean,
+    onAction: () -> Unit,
+): Dialog {
+    val view = LayoutInflater.from(this).inflate(R.layout.dialog_app_input, null)
+    view.findViewById<TextView>(R.id.dialogTitle).text = title
+    view.findViewById<View>(R.id.dialogInputContainer).isVisible = false
+    val dialog = AppDialog.create(this, view)
+    dialog.setCanceledOnTouchOutside(false)
+    view.findViewById<TextView>(R.id.dialogMessage).apply {
+        isVisible = true
+        text = message
+    }
+    view.findViewById<TextView>(R.id.dialogNegative).apply {
+        isVisible = closable
+        setText(R.string.close)
+        setOnClickListener { dialog.dismiss() }
+    }
+    view.findViewById<TextView>(R.id.dialogPositive).apply {
+        text = action
+        setOnClickListener {
+            dialog.dismiss()
+            onAction()
+        }
+    }
     return dialog
 }
