@@ -19,6 +19,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -969,28 +970,14 @@ class NotePanelFragment : Fragment() {
     private fun showDurationDialog() {
         val context = requireContext()
         val currentSeconds = timerSession.remainingSeconds
-        val minutesInput = AppCompatEditText(context).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText((currentSeconds / 60L).toString())
-            setSelectAllOnFocus(true)
-            setBackgroundResource(R.drawable.bg_note_composer)
-            val pad = dp(14)
-            setPadding(pad, pad, pad, pad)
-        }
-        val secondsInput = AppCompatEditText(context).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText((currentSeconds % 60L).toString())
-            setSelectAllOnFocus(true)
-            setBackgroundResource(R.drawable.bg_note_composer)
-            val pad = dp(14)
-            setPadding(pad, pad, pad, pad)
-        }
-
         val view = layoutInflater.inflate(R.layout.dialog_app_input, null)
         view.findViewById<TextView>(R.id.dialogTitle).setText(R.string.duration)
         val container = view.findViewById<LinearLayout>(R.id.dialogInputContainer)
-        container.addLabelled(R.string.minutes, minutesInput)
-        container.addLabelled(R.string.seconds, secondsInput)
+        val fields = layoutInflater.inflate(R.layout.view_duration_input, container)
+        val minutesInput = fields.findViewById<EditText>(R.id.durationMinutes)
+        val secondsInput = fields.findViewById<EditText>(R.id.durationSeconds)
+        minutesInput.setText((currentSeconds / 60L).toString())
+        secondsInput.setText((currentSeconds % 60L).toString())
         val positive = view.findViewById<TextView>(R.id.dialogPositive)
         val negative = view.findViewById<TextView>(R.id.dialogNegative)
         positive.setText(R.string.save)
@@ -1016,17 +1003,6 @@ class NotePanelFragment : Fragment() {
             dialog.dismiss()
         }
         dialog.show()
-    }
-
-    private fun LinearLayout.addLabelled(label: Int, input: AppCompatEditText) {
-        input.id = View.generateViewId()
-        val text = TextView(context, null, 0, R.style.TextSmall).apply {
-            setText(label)
-            labelFor = input.id
-            setPadding(0, dp(10), 0, dp(4))
-        }
-        addView(text)
-        addView(input)
     }
 
     private fun formatTimer(millis: Long): String {
